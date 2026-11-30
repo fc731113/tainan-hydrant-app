@@ -284,7 +284,7 @@
     footer {
       text-align: center; padding: 16px 14px 26px; font-size: 0.82rem; color: var(--muted);
       border-top: 1px solid var(--border); margin-top: 16px;
-      display: flex; justify-content: center; align-items: center; gap: 12px;
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px;
     }
     .link-btn {
       background: none; border: none; color: var(--accent);
@@ -366,6 +366,8 @@
 <footer>
   <span>系統設計 BY 保舜</span>
   <span>|</span>
+  <span>全體累計查詢：<strong id="globalQueryCount">--</strong> 次</span>
+  <span>|</span>
   <button id="openGuideBtn" class="link-btn" type="button">使用說明</button>
 </footer>
 
@@ -437,9 +439,11 @@
 (() => {
   'use strict';
 
-  const CORE_CACHE = 'hydrant-map-core-v2';
+  const CORE_CACHE = 'hydrant-map-core-v4';
   const ADDR_CACHE = 'hydrant-addr-v1';
   const GUIDE_KEY = 'hydrantGuideSeen_v1';
+  const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/你的部署ID/exec';
+  const GLOBAL_COUNT_CACHE_KEY = 'hydrantGlobalCountCache_v1';
   const SEARCH_RADIUS_M = 500;
   const MAX_RESULTS = 13;
 
@@ -482,33 +486,28 @@
   };
 
   const TYPO_PHRASE_MAP = [
-    // --- 鹽水區 ---
     ['地頭港', '坔頭港'], ['坑頭港', '坔頭港'], ['泥頭港', '坔頭港'],
     ['井水里', '汫水里'], ['淨水里', '汫水里'], ['清水里', '汫水里'], ['井水', '汫水'],
     ['月金路', '月津路'], ['月精路', '月津路'],
     ['朝秦路', '朝琴路'], ['潮琴路', '朝琴路'],
     ['制水路', '治水路'], ['智水路', '治水路'],
     ['番雅', '歡雅'], ['按內', '岸內'],
-    // --- 學甲區 ---
     ['瓦僚', '瓦寮'], ['瓦遼', '瓦寮'],
     ['窄港', '宅港'],
     ['換昌', '煥昌'],
     ['計生路', '濟生路'], ['繼生路', '濟生路'],
     ['華中路', '華宗路'],
-    // --- 楠西區 ---
     ['蜜枝', '密枝'], ['蜜汁', '密枝'],
     ['彎丘', '灣丘'], ['灣邱', '灣丘'], ['灣秋', '灣丘'],
     ['歸丹', '龜丹'], ['規丹', '龜丹'],
     ['兆興', '照興'], ['趙興', '照興'],
     ['路田', '鹿田'],
     ['加拔', '茄拔'], ['家拔', '茄拔'],
-    // --- 歸仁區 ---
     ['姑錯', '辜厝'], ['孤錯', '辜厝'], ['古厝', '辜厝'], ['辜錯', '辜厝'],
     ['沙倫', '沙崙'], ['沙輪', '沙崙'],
     ['倫頂', '崙頂'],
     ['馬廟', '媽廟'],
     ['大談', '大潭'], ['大壇', '大潭'],
-    // --- 關廟區 ---
     ['碑頭', '埤頭'], ['卑頭', '埤頭'], ['皮頭', '埤頭'],
     ['旺來', '旺萊'], ['望來', '旺萊'],
     ['關心路', '關新路'],
@@ -516,7 +515,6 @@
     ['歸洞', '龜洞']
   ];
 
-  // 罕見字與異體字單字降維表（含 塩 -> 鹽，解決鹽埕路/塩埕路比對且不影響鹽水區顯示）
   const FUZZY_CHAR_MAP = {
     '坔': '地',
     '汫': '井',
@@ -578,7 +576,8 @@
    * ========================================================= */
   let hydrants = [];
   let deferredInstallPrompt = null;
-  const addrIndexMemory = new Map(); // dist -> indexed array
+  let lastHitSentAt = 0;
+  const addrIndexMemory = new Map();
 
   let map = null;
   let mapLayerGroup = null;
@@ -586,6 +585,7 @@
 
   const $ = (id) => document.getElementById(id);
   const dbCount = $('dbCount');
+  const globalQueryCountEl = $('globalQueryCount');
   const statusBar = $('statusBar');
   const mapWrap = $('mapWrap');
   const resultHeader = $('resultHeader');
@@ -610,8 +610,55 @@
     bindEvents();
     loadHydrants(false);
 
+    renderGlobalQueryCount(getCachedGlobalCount());
+    syncGlobalQueryCount(false);
+
     if (!localStorage.getItem(GUIDE_KEY)) {
       guideModal.classList.add('open');
+    }
+  }
+
+  function getCachedGlobalCount() {
+    const raw = localStorage.getItem(GLOBAL_COUNT_CACHE_KEY);
+    if (raw === null) return null;
+    const num = Number(raw);
+    return Number.isFinite(num) && num >= 0 ? num : null;
+  }
+
+  function renderGlobalQueryCount(count) {
+    if (!globalQueryCountEl) return;
+    if (typeof count === 'number' && Number.isFinite(count)) {
+      globalQueryCountEl.textContent = Math.floor(count).toLocaleString();
+    } else {
+      globalQueryCountEl.textContent = '--';
+    }
+  }
+
+  async function syncGlobalQueryCount(shouldIncrement = false) {
+    if (shouldIncrement) {
+      const now = Date.now();
+      if (now - lastHitSentAt < 3000) return;
+      lastHitSentAt = now;
+    }
+
+    const cached = getCachedGlobalCount();
+    if (cached !== null) {
+      renderGlobalQueryCount(cached + (shouldIncrement ? 1 : 0));
+    }
+
+    if (!GLOBAL_COUNTER_URL || GLOBAL_COUNTER_URL.includes('你的部署ID')) return;
+
+    try {
+      const endpoint = `${GLOBAL_COUNTER_URL}?action=${shouldIncrement ? 'hit' : 'get'}&_t=${Date.now()}`;
+      const res = await fetch(endpoint, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && typeof data.total === 'number') {
+        localStorage.setItem(GLOBAL_COUNT_CACHE_KEY, String(data.total));
+        renderGlobalQueryCount(data.total);
+      }
+    } catch {
+      // 離線狀態或網路逾時時靜默略過，不影響現場查詢
     }
   }
 
@@ -680,7 +727,6 @@
     $('addrSearchBtn').addEventListener('click', handleAddressSearch);
     addrInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAddressSearch(); });
 
-    // 輸入或貼上時自動辨識行政區
     addrInput.addEventListener('input', () => {
       const detected = detectDistrict(addrInput.value);
       if (detected && districtSelect.value !== detected) {
@@ -778,7 +824,6 @@
     return `${road}${lane !== '0巷' ? lane : ''}${alley !== '0弄' ? alley : ''}${num || ''}`;
   }
 
-  // 讀取並建立行政區門牌索引（雙軌鍵：不含里別 / 含里別，相容市區道路與散村門牌）
   async function loadDistrictIndex(dist) {
     if (addrIndexMemory.has(dist)) return addrIndexMemory.get(dist);
     const res = await fetch(addrUrl(dist));
@@ -819,7 +864,6 @@
     addrCandidates.innerHTML = '';
     if (!raw) { showStatus('請輸入路名與門牌號碼。', 'warn'); return; }
 
-    // 同步行政區選單
     const detected = detectDistrict(raw);
     if (detected && districtSelect.value !== detected) {
       districtSelect.value = detected;
@@ -836,14 +880,12 @@
       return;
     }
 
-    // 套用錯字修正與雙軌搜尋鍵（確保前面帶有行政區以便比對）
     const correctedRaw = correctAddress(raw).replace(/^台南市/, '');
     const queryWithDist = correctedRaw.startsWith(dist) ? correctedRaw : dist + correctedRaw;
     const qKeys = buildSearchKeys(queryWithDist);
     const wasTypoFixed = correctedRaw !== toHalfWidth(raw).replace(/\s+/g, '').replace(/^臺南市|^台南市/, '');
     const fixHint = wasTypoFixed ? `（已自動修正為：${correctedRaw}）` : '';
 
-    // 1. 雙軌精準與模糊包含評分
     const scored = [];
     for (const entry of indexedList) {
       let score = 0;
@@ -856,7 +898,6 @@
       } else {
         continue;
       }
-      // 1 樓主門牌優先於樓層門牌
       if (!entry.isFloor) score += 5;
       scored.push({ score, entry });
     }
@@ -865,7 +906,6 @@
       scored.sort((a, b) => b.score - a.score);
       const topScore = scored[0].score;
 
-      // 若有精準命中（>= 90），直接定位
       if (topScore >= 90) {
         const best = scored[0].entry;
         if (wasTypoFixed) showStatus(`已自動修正查詢詞為「${correctedRaw}」並完成定位。`);
@@ -874,7 +914,6 @@
         return;
       }
 
-      // 否則列出候選（優先過濾大樓樓層）
       const nonFloor = scored.filter((s) => !s.entry.isFloor);
       const topList = (nonFloor.length > 0 ? nonFloor : scored).slice(0, 25);
       showStatus(`找到 ${scored.length} 筆相關門牌${fixHint}，請點選下方門牌定位：`);
@@ -882,7 +921,6 @@
       return;
     }
 
-    // 2. 查無直接包含時：嘗試同路段最接近門牌號自動遞補
     const stripped = qKeys.compactKey.startsWith(dist) ? qKeys.compactKey.slice(dist.length) : qKeys.compactKey;
     const m = stripped.match(/^(.+?)(?:(\d+)巷)?(?:(\d+)弄)?(\d+)(?:之\d+)?號?$/);
     if (m) {
@@ -1029,6 +1067,8 @@
       showStatus('消防栓資料庫尚未載入完成，請稍候重試。', 'error');
       return;
     }
+
+    syncGlobalQueryCount(true);
 
     const latMargin = 0.006, lngMargin = 0.0065, found = [];
     for (let i = 0; i < hydrants.length; i++) {
