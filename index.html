@@ -649,7 +649,7 @@
     if (!GLOBAL_COUNTER_URL || GLOBAL_COUNTER_URL.includes('你的部署ID')) return;
 
     try {
-      const endpoint = `${GLOBAL_COUNTER_URL}?action=${shouldIncrement ? 'hit' : 'get'}&_t=${Date.now()}`;
+      const endpoint = `${GLOBAL_COUNTER_URL}?action=${shouldIncrement ? 'hit' : 'get'}&city=${encodeURIComponent(CITY_NAME)}&_t=${Date.now()}`;
       const res = await fetch(endpoint, { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
