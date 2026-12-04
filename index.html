@@ -284,7 +284,13 @@
     footer {
       text-align: center; padding: 16px 14px 26px; font-size: 0.82rem; color: var(--muted);
       border-top: 1px solid var(--border); margin-top: 16px;
-      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+    }
+    .footer-row {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px;
+    }
+    .footer-meta {
+      font-size: 0.76rem; color: var(--muted); opacity: 0.88;
     }
     .link-btn {
       background: none; border: none; color: var(--accent);
@@ -364,11 +370,14 @@
 </main>
 
 <footer>
-  <span>系統設計 BY 保舜</span>
-  <span>|</span>
-  <span>全體累計查詢：<strong id="globalQueryCount">--</strong> 次</span>
-  <span>|</span>
-  <button id="openGuideBtn" class="link-btn" type="button">使用說明</button>
+  <div class="footer-row">
+    <span>系統設計 BY 臺南消防 保舜</span>
+    <span>|</span>
+    <span>全體累計查詢：<strong id="globalQueryCount">--</strong> 次</span>
+    <span>|</span>
+    <button id="openGuideBtn" class="link-btn" type="button">使用說明</button>
+  </div>
+  <div id="appMetaInfo" class="footer-meta">版本：v2.1.0 ｜ 資料更新：讀取中...</div>
 </footer>
 
 <!-- 首次開啟引導視窗 -->
@@ -383,7 +392,7 @@
         <img src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
         <div>
           <div style="font-weight:800;font-size:0.98rem;">臺南水源查詢系統</div>
-          <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 保舜</div>
+          <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 臺南消防 保舜</div>
         </div>
       </div>
 
@@ -439,6 +448,8 @@
 (() => {
   'use strict';
 
+  const APP_VERSION = 'v2.1.0';
+  const CITY_NAME = '臺南市';
   const CORE_CACHE = 'hydrant-map-core-v5';
   const ADDR_CACHE = 'hydrant-addr-v1';
   const GUIDE_KEY = 'hydrantGuideSeen_v1';
@@ -473,7 +484,7 @@
   ];
 
   /* =========================================================
-   * 台南市門牌地址判讀、錯字修正與模糊搜尋模組
+   * 臺南市門牌地址判讀、錯字修正與模糊搜尋模組
    * ========================================================= */
   const CHAR_VARIANT_MAP = {
     '臺': '台',
@@ -586,6 +597,7 @@
   const $ = (id) => document.getElementById(id);
   const dbCount = $('dbCount');
   const globalQueryCountEl = $('globalQueryCount');
+  const appMetaInfoEl = $('appMetaInfo');
   const statusBar = $('statusBar');
   const mapWrap = $('mapWrap');
   const resultHeader = $('resultHeader');
@@ -601,6 +613,30 @@
   const guideModal = $('guideModal');
   const pwaInstallBtn = $('pwaInstallBtn');
 
+  function formatDateTime(dateObj) {
+    if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}/${pad(dateObj.getMonth() + 1)}/${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  }
+
+  async function renderAppMeta(lastModifiedHeader = '') {
+    if (!appMetaInfoEl) return;
+    let updatedStr = '';
+    if (lastModifiedHeader) {
+      updatedStr = formatDateTime(new Date(lastModifiedHeader));
+    }
+    if (!updatedStr) {
+      try {
+        const res = await fetch('./data/hydrants.json', { method: 'HEAD', cache: 'no-cache' });
+        const lm = res.headers.get('Last-Modified');
+        if (lm) updatedStr = formatDateTime(new Date(lm));
+      } catch (_) {}
+    }
+    appMetaInfoEl.textContent = updatedStr
+      ? `版本：${APP_VERSION} ｜ 資料更新：${updatedStr}`
+      : `版本：${APP_VERSION}`;
+  }
+
   function init() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -608,6 +644,7 @@
     initDistrictSelect();
     initInstallPrompt();
     bindEvents();
+    renderAppMeta();
     loadHydrants(false);
 
     renderGlobalQueryCount(getCachedGlobalCount());
@@ -784,6 +821,7 @@
         res = await fetch(url);
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      renderAppMeta(res.headers.get('Last-Modified') || '');
       hydrants = await res.json();
       dbCount.textContent = `${hydrants.length.toLocaleString()} 支`;
       if (forceNetwork) showStatus(`已更新消防栓圖資，共 ${hydrants.length.toLocaleString()} 支。`);
