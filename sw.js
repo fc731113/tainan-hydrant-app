@@ -1,4 +1,4 @@
-const CORE_CACHE = 'hydrant-map-core-v7';
+const CORE_CACHE = 'hydrant-map-core-v8';
 const ADDR_CACHE = 'hydrant-addr-v2';
 
 const CORE_ASSETS = [
