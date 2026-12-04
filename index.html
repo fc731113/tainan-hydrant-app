@@ -9,12 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="水源查詢" />
   <title>臺南水源查詢</title>
 
-  <!-- 桌面 App 圖示（Android 與 iPhone） -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
 
-  <!-- Leaflet 街道地圖套件 -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -109,12 +107,12 @@
     .panel.active { display: flex; }
     .row { display: flex; gap: 8px; }
 
-    select, input[type="text"] {
+    select, input[type="text"], textarea {
       width: 100%; padding: 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg);
-      color: var(--text); font-size: 1rem; outline: none;
+      color: var(--text); font-size: 1rem; outline: none; font-family: inherit;
     }
-    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
 
     .btn-search {
       padding: 12px 16px; border: none; border-radius: 10px;
@@ -139,7 +137,6 @@
     .status-bar.error { border-left-color: var(--primary); color: #fecaca; }
     .status-bar.warn { border-left-color: var(--amber); color: #fde68a; }
 
-    /* 地圖區塊 */
     .map-wrap { display: none; flex-direction: column; gap: 8px; }
     .map-wrap.show { display: flex; }
     #map {
@@ -176,7 +173,6 @@
     .popup-btns a.nav { background: #1d4ed8; }
     .popup-btns a.pano { background: #334155; }
 
-    /* 清單 */
     .result-header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; gap: 8px; }
     .result-title { font-size: 0.98rem; font-weight: 800; color: var(--accent); }
     .result-meta { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
@@ -216,7 +212,6 @@
     .act-nav { background: #1d4ed8; color: #fff; }
     .act-pano { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 
-    /* 彈窗 */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       z-index: 2000; display: none; align-items: flex-end; justify-content: center;
@@ -349,7 +344,6 @@
 
   <div id="statusBar" class="status-bar"></div>
 
-  <!-- 內嵌街道地圖 -->
   <section id="mapWrap" class="map-wrap">
     <div id="map"></div>
     <div class="map-legend">
@@ -376,11 +370,28 @@
     <span>全體累計查詢：<strong id="globalQueryCount">--</strong> 次</span>
     <span>|</span>
     <button id="openGuideBtn" class="link-btn" type="button">使用說明</button>
+    <span>|</span>
+    <button id="openSuggestBtn" class="link-btn" type="button">系統建議</button>
   </div>
   <div id="appMetaInfo" class="footer-meta">版本：v2.1.0 ｜ 資料更新：讀取中...</div>
 </footer>
 
-<!-- 首次開啟引導視窗 -->
+<div id="suggestModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="系統建議回饋">
+    <div class="modal-head">
+      <h2>系統建議與圖資回報</h2>
+      <button id="closeSuggestBtn" class="btn-close" type="button">關閉</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。</div>
+      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：第六大隊／安平分隊）" autocomplete="off" />
+      <textarea id="suggestText" rows="4" placeholder="請輸入建議內容或問題描述..."></textarea>
+      <button id="submitSuggestBtn" class="btn-search" type="button">送出建議</button>
+      <div id="suggestMsg" class="hint"></div>
+    </div>
+  </div>
+</div>
+
 <div id="guideModal" class="modal-backdrop">
   <div class="modal" role="dialog" aria-modal="true" aria-label="首次使用快速設定">
     <div class="modal-head">
@@ -422,7 +433,6 @@
   </div>
 </div>
 
-<!-- 轄區門牌包彈窗 -->
 <div id="packModal" class="modal-backdrop">
   <div class="modal" role="dialog" aria-modal="true" aria-label="轄區門牌包管理">
     <div class="modal-head">
@@ -450,8 +460,8 @@
 
   const APP_VERSION = 'v2.1.0';
   const CITY_NAME = '臺南市';
-  const CORE_CACHE = 'hydrant-map-core-v5';
-  const ADDR_CACHE = 'hydrant-addr-v1';
+  const CORE_CACHE = 'hydrant-map-core-v8';
+  const ADDR_CACHE = 'hydrant-addr-v2';
   const GUIDE_KEY = 'hydrantGuideSeen_v1';
   const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
   const GLOBAL_COUNT_CACHE_KEY = 'hydrantGlobalCountCache_v1';
@@ -483,17 +493,8 @@
     { name: '西', arrow: '←' }, { name: '西北', arrow: '↖' }
   ];
 
-  /* =========================================================
-   * 臺南市門牌地址判讀、錯字修正與模糊搜尋模組
-   * ========================================================= */
   const CHAR_VARIANT_MAP = {
-    '臺': '台',
-    '裡': '里',
-    '峯': '峰',
-    '羣': '群',
-    '邨': '村',
-    '舘': '館',
-    '庄': '莊'
+    '臺': '台', '裡': '里', '峯': '峰', '羣': '群', '邨': '村', '舘': '館', '庄': '莊'
   };
 
   const TYPO_PHRASE_MAP = [
@@ -527,13 +528,7 @@
   ];
 
   const FUZZY_CHAR_MAP = {
-    '坔': '地',
-    '汫': '井',
-    '埤': '碑',
-    '崙': '倫',
-    '寮': '僚',
-    '厝': '錯',
-    '塩': '鹽'
+    '坔': '地', '汫': '井', '埤': '碑', '崙': '倫', '寮': '僚', '厝': '錯', '塩': '鹽'
   };
 
   function toHalfWidth(str) {
@@ -582,9 +577,6 @@
     return { corrected, fullKey: fuzzyBase, compactKey };
   }
 
-  /* =========================================================
-   * 應用程式狀態與 DOM
-   * ========================================================= */
   let hydrants = [];
   let deferredInstallPrompt = null;
   let lastHitSentAt = 0;
@@ -611,6 +603,7 @@
   const packModal = $('packModal');
   const distGrid = $('distGrid');
   const guideModal = $('guideModal');
+  const suggestModal = $('suggestModal');
   const pwaInstallBtn = $('pwaInstallBtn');
 
   function formatDateTime(dateObj) {
@@ -622,9 +615,7 @@
   async function renderAppMeta(lastModifiedHeader = '') {
     if (!appMetaInfoEl) return;
     let updatedStr = '';
-    if (lastModifiedHeader) {
-      updatedStr = formatDateTime(new Date(lastModifiedHeader));
-    }
+    if (lastModifiedHeader) updatedStr = formatDateTime(new Date(lastModifiedHeader));
     if (!updatedStr) {
       try {
         const res = await fetch('./data/hydrants.json', { method: 'HEAD', cache: 'no-cache' });
@@ -694,9 +685,7 @@
         localStorage.setItem(GLOBAL_COUNT_CACHE_KEY, String(data.total));
         renderGlobalQueryCount(data.total);
       }
-    } catch {
-      // 離線狀態或網路逾時時靜默略過，不影響現場查詢
-    }
+    } catch {}
   }
 
   function initMap() {
@@ -781,6 +770,14 @@
     $('guideDoneBtn').addEventListener('click', () => closeGuide(true));
     guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuide(true); });
 
+    $('openSuggestBtn').addEventListener('click', () => {
+      $('suggestMsg').textContent = '';
+      suggestModal.classList.add('open');
+    });
+    $('closeSuggestBtn').addEventListener('click', () => suggestModal.classList.remove('open'));
+    suggestModal.addEventListener('click', (e) => { if (e.target === suggestModal) suggestModal.classList.remove('open'); });
+    $('submitSuggestBtn').addEventListener('click', submitSuggestion);
+
     pwaInstallBtn.addEventListener('click', async () => {
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
@@ -797,6 +794,40 @@
     packModal.addEventListener('click', (e) => { if (e.target === packModal) packModal.classList.remove('open'); });
     $('downloadAllBtn').addEventListener('click', downloadAllDistricts);
     $('refreshHydrantsBtn').addEventListener('click', () => loadHydrants(true));
+  }
+
+  async function submitSuggestion() {
+    const sender = $('suggestSender').value.trim();
+    const message = $('suggestText').value.trim();
+    const msgEl = $('suggestMsg');
+    const btn = $('submitSuggestBtn');
+
+    if (!message) {
+      msgEl.textContent = '請先輸入建議內容。';
+      return;
+    }
+
+    btn.disabled = true;
+    msgEl.textContent = '傳送中...';
+
+    try {
+      const qs = new URLSearchParams({
+        action: 'suggest',
+        city: CITY_NAME,
+        version: APP_VERSION,
+        sender,
+        message,
+        _t: String(Date.now())
+      });
+      await fetch(`${GLOBAL_COUNTER_URL}?${qs.toString()}`, { mode: 'no-cors', cache: 'no-store' });
+      $('suggestText').value = '';
+      msgEl.textContent = '已送出，感謝你的建議！';
+      setTimeout(() => suggestModal.classList.remove('open'), 900);
+    } catch (_) {
+      msgEl.textContent = '目前無法連線，請確認網路狀態後再試一次。';
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   function showStatus(msg, type = 'info') {
