@@ -1364,5 +1364,61 @@ function fuzzyMatchHydrants(rows, district, keyword, limit = 20) {
   return { scope: "跨區模糊比對", items: crossDistrict.slice(0, limit) };
 }
 </script>
+<script>
+// 可選：填入你的 Cloudflare Worker 短網址解析端點，例如 "https://xxx.workers.dev/resolve?url="
+window.RESOLVE_SHORT_URL_ENDPOINT = window.RESOLVE_SHORT_URL_ENDPOINT || "";
+
+function extractLatLngFromText(raw) {
+  if (!raw) return null;
+  const text = decodeURIComponent(String(raw).trim());
+
+  // 1. 優先抓 Google Maps 精準點位 !3dLAT!4dLNG
+  const pbMatch = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  if (pbMatch) {
+    return { lat: parseFloat(pbMatch[1]), lng: parseFloat(pbMatch[2]) };
+  }
+
+  // 2. 抓 @lat,lng
+  const atMatch = text.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  if (atMatch) {
+    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+  }
+
+  // 3. 抓參數 q= / query= / ll= / center= / viewpoint=
+  const paramMatch = text.match(/(?:[?&](?:q|query|ll|center|viewpoint)=)(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/i);
+  if (paramMatch) {
+    return { lat: parseFloat(paramMatch[1]), lng: parseFloat(paramMatch[2]) };
+  }
+
+  // 4. 一般純文字或「緯度, 經度」
+  const pairMatch = text.match(/(-?\d{1,2}\.\d{3,})\s*[,，\s]+\s*(-?\d{2,3}\.\d{3,})/);
+  if (pairMatch) {
+    return { lat: parseFloat(pairMatch[1]), lng: parseFloat(pairMatch[2]) };
+  }
+
+  return null;
+}
+
+async function resolveCoordInput(inputText) {
+  const direct = extractLatLngFromText(inputText);
+  if (direct) return direct;
+
+  const trimmed = (inputText || "").trim();
+  const isShortMapUrl = /^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\//i.test(trimmed);
+  if (isShortMapUrl && window.RESOLVE_SHORT_URL_ENDPOINT) {
+    const resp = await fetch(window.RESOLVE_SHORT_URL_ENDPOINT + encodeURIComponent(trimmed));
+    if (resp.ok) {
+      const data = await resp.json();
+      if (typeof data.lat === "number" && typeof data.lng === "number") {
+        return { lat: data.lat, lng: data.lng };
+      }
+      if (data.resolvedUrl) {
+        return extractLatLngFromText(data.resolvedUrl);
+      }
+    }
+  }
+  return null;
+}
+</script>
 </body>
 </html>
