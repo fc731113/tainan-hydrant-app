@@ -1,4 +1,4 @@
-const CACHE_NAME = "tn-hydrant-v20261206-233100";
+const CACHE_NAME = "tn-hydrant-v20261206-233838";
 const CORE_ASSETS = [
   "./",
   "./index.html",

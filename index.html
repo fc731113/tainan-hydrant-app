@@ -1366,7 +1366,7 @@ function fuzzyMatchHydrants(rows, district, keyword, limit = 20) {
 </script>
 <script>
 // 可選：填入你的 Cloudflare Worker 短網址解析端點，例如 "https://xxx.workers.dev/resolve?url="
-window.RESOLVE_SHORT_URL_ENDPOINT = window.RESOLVE_SHORT_URL_ENDPOINT || "";
+window.RESOLVE_SHORT_URL_ENDPOINT = "https://tainan-nlsc-proxy.fc731113.workers.dev/resolve?url=";
 
 function extractLatLngFromText(raw) {
   if (!raw) return null;
@@ -1419,6 +1419,82 @@ async function resolveCoordInput(inputText) {
   }
   return null;
 }
+</script>
+<script>
+(function bindShortUrlCoordQuery() {
+  if (window.__shortUrlCoordBound) return;
+  window.__shortUrlCoordBound = true;
+
+  function findCoordInputAndBtn() {
+    const inputs = Array.from(document.querySelectorAll("input"));
+    const coordInput = inputs.find((el) => {
+      const ph = (el.placeholder || "") + " " + (el.id || "") + " " + (el.name || "");
+      return /座標|緯度|經度|maps|連結|lat|coord/i.test(ph) || (el.value && (el.value.includes("goo.gl") || el.value.includes(",")));
+    }) || inputs.find((el) => el.type === "text" || !el.type);
+
+    const buttons = Array.from(document.querySelectorAll("button"));
+    const coordBtn = buttons.find((btn) => /查詢座標周邊水源|座標查詢|查詢周邊水源/.test((btn.textContent || "").trim()));
+    return { coordInput, coordBtn };
+  }
+
+  async function handleMaybeShortUrl(inputEl, triggerClickBtn) {
+    if (!inputEl) return;
+    const val = (inputEl.value || "").trim();
+    if (!/^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\//i.test(val)) return;
+    if (typeof resolveCoordInput !== "function") return;
+
+    const prevText = triggerClickBtn ? triggerClickBtn.textContent : "";
+    try {
+      if (triggerClickBtn) {
+        triggerClickBtn.disabled = true;
+        triggerClickBtn.textContent = "解析地圖連結中...";
+      }
+      const pt = await resolveCoordInput(val);
+      if (pt && !Number.isNaN(pt.lat) && !Number.isNaN(pt.lng)) {
+        inputEl.value = `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`;
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+        inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+        if (triggerClickBtn) {
+          triggerClickBtn.disabled = false;
+          triggerClickBtn.textContent = prevText;
+          triggerClickBtn.click();
+          return;
+        }
+      } else {
+        alert("無法從此短網址取得經緯度，請改用含座標的連結或直接輸入「緯度, 經度」。");
+      }
+    } catch (e) {
+      alert("解析地圖連結失敗：" + e.message);
+    } finally {
+      if (triggerClickBtn) {
+        triggerClickBtn.disabled = false;
+        if (prevText) triggerClickBtn.textContent = prevText;
+      }
+    }
+  }
+
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("button");
+    if (!btn) return;
+    if (!/查詢座標周邊水源|座標查詢|查詢周邊水源/.test((btn.textContent || "").trim())) return;
+    const { coordInput } = findCoordInputAndBtn();
+    const val = coordInput ? (coordInput.value || "").trim() : "";
+    if (/^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\//i.test(val)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      handleMaybeShortUrl(coordInput, btn);
+    }
+  }, true);
+
+  document.addEventListener("paste", (ev) => {
+    const el = ev.target;
+    if (!el || el.tagName !== "INPUT") return;
+    setTimeout(() => {
+      const { coordBtn } = findCoordInputAndBtn();
+      handleMaybeShortUrl(el, coordBtn);
+    }, 50);
+  });
+})();
 </script>
 </body>
 </html>
