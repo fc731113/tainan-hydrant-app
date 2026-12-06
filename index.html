@@ -1315,5 +1315,54 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<script>
+// 臺南常見相鄰行政區對照（可依實際交界需求微調）
+const TN_ADJACENT_DISTRICTS = {
+  "山上區": ["新市區", "安定區", "善化區", "大內區", "玉井區", "左鎮區", "新化區"],
+  "新市區": ["山上區", "安定區", "善化區", "永康區", "新化區"],
+  "安定區": ["山上區", "新市區", "善化區", "麻豆區", "佳里區", "西港區", "安南區"]
+};
+
+function normalizeAddressQuery(str) {
+  if (!str) return "";
+  const fullToHalf = str.replace(/[０-９]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+  );
+  return fullToHalf
+    .replace(/\s+/g, "")
+    .replace(/[－—–－~～]/g, "之")
+    .trim();
+}
+
+function suggestDistricts(district) {
+  const clean = (district || "").trim();
+  return TN_ADJACENT_DISTRICTS[clean] || [];
+}
+
+function fuzzyMatchHydrants(rows, district, keyword, limit = 20) {
+  const normKw = normalizeAddressQuery(keyword);
+  if (!normKw) return [];
+
+  const inDistrict = (rows || []).filter((r) => {
+    const desc = normalizeAddressQuery(r[4] || "");
+    const sid = normalizeAddressQuery(r[0] || "");
+    const distMatch = !district || desc.includes(district);
+    return distMatch && (desc.includes(normKw) || sid.includes(normKw));
+  });
+
+  if (inDistrict.length > 0) {
+    return { scope: district || "全區", items: inDistrict.slice(0, limit) };
+  }
+
+  // 退一步：不限行政區做關鍵字模糊比對（適合散村／交界門牌）
+  const crossDistrict = (rows || []).filter((r) => {
+    const desc = normalizeAddressQuery(r[4] || "");
+    const sid = normalizeAddressQuery(r[0] || "");
+    return desc.includes(normKw) || sid.includes(normKw);
+  });
+
+  return { scope: "跨區模糊比對", items: crossDistrict.slice(0, limit) };
+}
+</script>
 </body>
 </html>
