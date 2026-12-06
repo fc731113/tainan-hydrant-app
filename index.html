@@ -349,7 +349,6 @@
     <div class="map-legend">
       <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
       <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上雙口</span>
       <span class="leg-item"><span class="leg-dot" style="background:#0284c7"></span>地下式</span>
       <span class="leg-item" style="margin-left:auto;">點擊下方卡片可連動地圖</span>
     </div>
@@ -471,10 +470,10 @@
   const HYDRANT_TYPES = {
     0: { label: '地上式(單口)', cls: 'type-above', pin: 'pin-above' },
     1: { label: '地上打倒安全式(單口)', cls: 'type-above', pin: 'pin-above' },
-    2: { label: '地上式(雙口)', cls: 'type-above-dual', pin: 'pin-dual' },
-    3: { label: '地上打倒安全式(雙口)', cls: 'type-above-dual', pin: 'pin-dual' },
+    2: { label: '地上式(單口)', cls: 'type-above-dual', pin: 'pin-dual' },
+    3: { label: '地上打倒安全式(單口)', cls: 'type-above-dual', pin: 'pin-dual' },
     4: { label: '地下式(單口)', cls: 'type-under', pin: 'pin-under' },
-    5: { label: '地下式(雙口)', cls: 'type-under', pin: 'pin-under' }
+    5: { label: '地下式', cls: 'type-under', pin: 'pin-under' }
   };
 
   const TAINAN_DISTRICTS = [
@@ -1302,6 +1301,19 @@
 
   init();
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+  });
+}
 </script>
 </body>
 </html>
