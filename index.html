@@ -338,7 +338,7 @@
     <div id="panel-coord" class="panel">
       <input id="coordInput" type="text" placeholder="貼上座標，例：22.9921, 120.1852" autocomplete="off" />
       <button id="coordSearchBtn" class="btn-search" type="button">查詢座標周邊水源</button>
-      <div class="hint">支援「緯度, 經度」、空白分隔或含座標的 Google Maps 連結。</div>
+      <div class="hint">支援「緯度, 經度」，或 Google 地圖長按插針複製的座標／分享連結（純店家名稱連結若無座標請改用長按插針）。</div>
     </div>
   </section>
 
@@ -1365,37 +1365,45 @@ function fuzzyMatchHydrants(rows, district, keyword, limit = 20) {
 }
 </script>
 <script>
-// 可選：填入你的 Cloudflare Worker 短網址解析端點，例如 "https://xxx.workers.dev/resolve?url="
 window.RESOLVE_SHORT_URL_ENDPOINT = "https://tainan-nlsc-proxy.fc731113.workers.dev/resolve?url=";
+
+function isValidTwCoord(lat, lng) {
+  return (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    !Number.isNaN(lat) &&
+    !Number.isNaN(lng) &&
+    lat >= 20.0 &&
+    lat <= 27.0 &&
+    lng >= 118.0 &&
+    lng <= 123.0
+  );
+}
 
 function extractLatLngFromText(raw) {
   if (!raw) return null;
-  const text = decodeURIComponent(String(raw).trim());
+  let text = String(raw).trim();
+  try {
+    text = decodeURIComponent(text);
+  } catch {}
 
-  // 1. 優先抓 Google Maps 精準點位 !3dLAT!4dLNG
-  const pbMatch = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
-  if (pbMatch) {
-    return { lat: parseFloat(pbMatch[1]), lng: parseFloat(pbMatch[2]) };
+  const patterns = [
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+    /(?:[?&](?:q|query|ll|center|viewpoint)=)(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/i,
+    /(-?\d{1,2}\.\d{3,})\s*[,，\s]+\s*(-?\d{2,3}\.\d{3,})/
+  ];
+
+  for (const pat of patterns) {
+    const m = text.match(pat);
+    if (m) {
+      const lat = parseFloat(m[1]);
+      const lng = parseFloat(m[2]);
+      if (isValidTwCoord(lat, lng)) {
+        return { lat, lng };
+      }
+    }
   }
-
-  // 2. 抓 @lat,lng
-  const atMatch = text.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-  if (atMatch) {
-    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
-  }
-
-  // 3. 抓參數 q= / query= / ll= / center= / viewpoint=
-  const paramMatch = text.match(/(?:[?&](?:q|query|ll|center|viewpoint)=)(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/i);
-  if (paramMatch) {
-    return { lat: parseFloat(paramMatch[1]), lng: parseFloat(paramMatch[2]) };
-  }
-
-  // 4. 一般純文字或「緯度, 經度」
-  const pairMatch = text.match(/(-?\d{1,2}\.\d{3,})\s*[,，\s]+\s*(-?\d{2,3}\.\d{3,})/);
-  if (pairMatch) {
-    return { lat: parseFloat(pairMatch[1]), lng: parseFloat(pairMatch[2]) };
-  }
-
   return null;
 }
 
@@ -1407,15 +1415,21 @@ async function resolveCoordInput(inputText) {
   const isShortMapUrl = /^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\//i.test(trimmed);
   if (isShortMapUrl && window.RESOLVE_SHORT_URL_ENDPOINT) {
     const resp = await fetch(window.RESOLVE_SHORT_URL_ENDPOINT + encodeURIComponent(trimmed));
-    if (resp.ok) {
-      const data = await resp.json();
-      if (typeof data.lat === "number" && typeof data.lng === "number") {
-        return { lat: data.lat, lng: data.lng };
-      }
-      if (data.resolvedUrl) {
-        return extractLatLngFromText(data.resolvedUrl);
-      }
+    let data = {};
+    try {
+      data = await resp.json();
+    } catch {}
+
+    if (resp.ok && data.ok && isValidTwCoord(data.lat, data.lng)) {
+      return { lat: data.lat, lng: data.lng };
     }
+    if (data.resolvedUrl) {
+      const fromResolved = extractLatLngFromText(data.resolvedUrl);
+      if (fromResolved) return fromResolved;
+    }
+    throw new Error(
+      data.error || "此短網址未含經緯度，請在 Google 地圖長按目標位置插針後複製座標或分享插針連結。"
+    );
   }
   return null;
 }
@@ -1450,7 +1464,7 @@ async function resolveCoordInput(inputText) {
         triggerClickBtn.textContent = "解析地圖連結中...";
       }
       const pt = await resolveCoordInput(val);
-      if (pt && !Number.isNaN(pt.lat) && !Number.isNaN(pt.lng)) {
+      if (pt && isValidTwCoord(pt.lat, pt.lng)) {
         inputEl.value = `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`;
         inputEl.dispatchEvent(new Event("input", { bubbles: true }));
         inputEl.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1461,10 +1475,10 @@ async function resolveCoordInput(inputText) {
           return;
         }
       } else {
-        alert("無法從此短網址取得經緯度，請改用含座標的連結或直接輸入「緯度, 經度」。");
+        alert("此連結未含有效經緯度，請在 Google 地圖長按目標位置插針後複製座標或分享插針連結。");
       }
     } catch (e) {
-      alert("解析地圖連結失敗：" + e.message);
+      alert(e.message || "解析地圖連結失敗，請改用長按插針複製座標。");
     } finally {
       if (triggerClickBtn) {
         triggerClickBtn.disabled = false;
