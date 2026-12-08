@@ -1,73 +1,135 @@
-const CACHE_NAME = "tn-hydrant-v20261207-164256";
+const CITY_PREFIX = 'tn';
+const CORE_CACHE = `${CITY_PREFIX}-core-v1`;
+const DATA_CACHE = `${CITY_PREFIX}-data-v1`;
+const ADDR_CACHE = `${CITY_PREFIX}-addr-v1`;
+const TILE_CACHE = `${CITY_PREFIX}-tiles-v1`;
+const ALLOWED_CACHES = new Set([CORE_CACHE, DATA_CACHE, ADDR_CACHE, TILE_CACHE]);
+
 const CORE_ASSETS = [
-  "./",
-  "./index.html",
-  "./data/hydrants.json"
+  './',
+  './index.html',
+  './config.json',
+  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/apple-touch-icon.png',
+  './assets/unit-logo.png'
 ];
 
-// 安裝階段：立即跳過等待，讓新版 SW 盡快接管
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
+const PRECACHE_DATA = [
+  './data/hydrants.json'
+];
+
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    Promise.all([
+      caches.open(CORE_CACHE).then((cache) =>
+        Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
+      ),
+      caches.open(DATA_CACHE).then((cache) =>
+        Promise.allSettled(PRECACHE_DATA.map((url) => cache.add(url)))
+      )
+    ]).then(() => self.skipWaiting())
   );
 });
 
-// 啟用階段：刪除所有舊版本快取，並立即接管所有開啟中的分頁
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
+    caches.keys().then((keys) =>
+      Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then((clients) => {
-        for (const client of clients) {
-          client.postMessage({ type: "SW_UPDATED", version: CACHE_NAME });
-        }
-      })
+          .filter((k) => !ALLOWED_CACHES.has(k))
+          .map((k) => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
   );
 });
 
-// 攔截請求：HTML 與 JSON 一律走 Network-First（避開 HTTP 瀏覽器快取），其餘走快取回退網路
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
+async function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { cache: 'no-store', signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+async function networkFirstWithFallback(request, cacheName, timeoutMs) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetchWithTimeout(request, timeoutMs);
+    if (res && res.status === 200) {
+      cache.put(request, res.clone()).catch(() => {});
+      return res;
+    }
+    throw new Error(`HTTP ${res ? res.status : 'ERR'}`);
+  } catch (err) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw err;
+  }
+}
 
-  const isDataOrHtml =
-    url.pathname.endsWith(".json") ||
-    url.pathname.endsWith(".html") ||
-    url.pathname.endsWith("/") ||
-    req.mode === "navigate";
+function isMapTileRequest(url) {
+  return (
+    url.hostname.includes('tile.openstreetmap.org') ||
+    url.hostname.includes('wmts.nlsc.gov.tw')
+  );
+}
 
-  if (isDataOrHtml) {
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+
+  if (isMapTileRequest(url)) {
     event.respondWith(
-      fetch(new Request(req, { cache: "no-store" }))
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req))
+      caches.open(TILE_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        const res = await fetch(event.request);
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          cache.put(event.request, res.clone()).catch(() => {});
+        }
+        return res;
+      })
     );
     return;
   }
 
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+
+  if (url.pathname.includes('/data/addr/')) {
+    event.respondWith(
+      caches.open(ADDR_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        const res = await fetch(event.request);
+        if (res && res.status === 200) cache.put(event.request, res.clone()).catch(() => {});
+        return res;
+      })
+    );
+    return;
+  }
+
+  if (url.pathname.endsWith('/hydrants.json') || url.pathname.endsWith('/config.json')) {
+    event.respondWith(networkFirstWithFallback(event.request, DATA_CACHE, 5000));
+    return;
+  }
+
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    event.respondWith(networkFirstWithFallback(event.request, CORE_CACHE, 3500));
+    return;
+  }
+
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(event.request).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok) {
+      return fetch(event.request).then((res) => {
+        if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          caches.open(CORE_CACHE).then((cache) => cache.put(event.request, copy));
         }
         return res;
       });

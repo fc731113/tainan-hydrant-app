@@ -291,6 +291,13 @@
       background: none; border: none; color: var(--accent);
       font-size: 0.82rem; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline;
     }
+
+    #map, .leaflet-container, .leaflet-pane, .leaflet-tile-pane, .leaflet-marker-pane {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      touch-action: none;
+    }
   </style>
 </head>
 <body>
@@ -457,10 +464,10 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v3.1.0-std';
   const CITY_NAME = '臺南市';
-  const CORE_CACHE = 'hydrant-map-core-v8';
-  const ADDR_CACHE = 'hydrant-addr-v2';
+  const CORE_CACHE = 'tn-data-v1';
+  const ADDR_CACHE = 'tn-addr-v1';
   const GUIDE_KEY = 'hydrantGuideSeen_v1';
   const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
   const GLOBAL_COUNT_CACHE_KEY = 'hydrantGlobalCountCache_v1';
@@ -468,12 +475,15 @@
   const MAX_RESULTS = 20;
 
   const HYDRANT_TYPES = {
-    0: { label: '地上式(單口)', cls: 'type-above', pin: 'pin-above' },
-    1: { label: '地上打倒安全式(單口)', cls: 'type-above', pin: 'pin-above' },
-    2: { label: '地上式(單口)', cls: 'type-above-dual', pin: 'pin-dual' },
-    3: { label: '地上打倒安全式(單口)', cls: 'type-above-dual', pin: 'pin-dual' },
-    4: { label: '地下式(單口)', cls: 'type-under', pin: 'pin-under' },
-    5: { label: '地下式', cls: 'type-under', pin: 'pin-under' }
+    '地上單口': { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    '地上雙口': { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '地下式': { label: '地下式', cls: 'type-under', pin: 'pin-under' },
+    '0': { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    '1': { label: '地上安全單口', cls: 'type-above', pin: 'pin-above' },
+    '2': { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '3': { label: '地上安全雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '4': { label: '地下單口', cls: 'type-under', pin: 'pin-under' },
+    '5': { label: '地下雙口', cls: 'type-under', pin: 'pin-under' }
   };
 
   const TAINAN_DISTRICTS = [
@@ -563,6 +573,39 @@
       if (addr.includes(typo)) addr = addr.split(typo).join(correct);
     }
     return addr;
+  }
+
+  function stripCityPrefix(str) {
+    let s = String(str || '');
+    if (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG.cityPrefixes)) {
+      for (const p of CONFIG.cityPrefixes) {
+        const normP = String(p || '').replace(/臺/g, '台');
+        if (normP && s.startsWith(normP)) s = s.slice(normP.length);
+      }
+    }
+    return s.replace(/^(?:(?:台|臺)(?:北|中|南|東)(?:市|縣)|(?:新北|桃園|高雄|嘉義|基隆|新竹)(?:市|縣))/, '');
+  }
+
+  function buildRuralFallbacks(key) {
+    const out = [];
+    const seen = new Set([key]);
+    const push = (k, tag, exactScore, prefixScore, incScore) => {
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push({ key: k, tag, exactScore, prefixScore, incScore });
+      }
+    };
+    const normDash = key.replace(/(\d+)[-－—~～](\d+)/g, '$1之$2');
+    push(normDash, 'dash->之', 99, 94, 78);
+    const dropVillage = normDash.replace(/^[^路街巷弄號段0-9]{1,4}[村里](?:[0-9]+鄰)?(?!(?:大道|[路街0-9巷弄號段]))/, '');
+    push(dropVillage, 'dropVillage', 98, 92, 76);
+    const keepVillageName = normDash.replace(/^([^路街巷弄號段0-9]{1,4})[村里](?:[0-9]+鄰)?(?=[0-9巷弄])/, '$1');
+    push(keepVillageName, 'keepVillageName', 97, 90, 74);
+    const mainFromFull = normDash.replace(/(\d+)之\d+(號?)$/, '$1$2');
+    push(mainFromFull, 'mainFromFull', 92, 86, 70);
+    const mainFromDrop = dropVillage.replace(/(\d+)之\d+(號?)$/, '$1$2');
+    push(mainFromDrop, 'mainFromDrop', 90, 84, 68);
+    return out;
   }
 
   function buildSearchKeys(rawInput) {
@@ -698,8 +741,52 @@
       { attribution: '© 國土測繪中心正射影像', maxZoom: 19 }
     );
     map = L.map('map', { center: [22.9921, 120.1852], zoom: 16, layers: [nlscEmap] });
+    bindMapLongPress(map);
     L.control.layers({ '臺灣通用地圖': nlscEmap, '衛星影像': nlscPhoto }, null, { position: 'topright' }).addTo(map);
     mapLayerGroup = L.layerGroup().addTo(map);
+  }
+
+  function triggerLongPressQuery(lat, lng) {
+    if (typeof lat !== 'number' || typeof lng !== 'number' || Number.isNaN(lat) || Number.isNaN(lng)) return;
+    if (typeof coordInput !== 'undefined' && coordInput) coordInput.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    if (typeof hideStatus === 'function') hideStatus();
+    if (typeof searchNearby === 'function') searchNearby(lat, lng, `地圖長按點 (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+  }
+
+  function bindMapLongPress(targetMap) {
+    if (!targetMap || targetMap._longPressBound) return;
+    targetMap._longPressBound = true;
+    targetMap.on('contextmenu', (e) => {
+      if (e && e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+      if (e && e.latlng) triggerLongPressQuery(e.latlng.lat, e.latlng.lng);
+    });
+    const container = targetMap.getContainer();
+    let pressTimer = null;
+    let startPt = null;
+    container.addEventListener('touchstart', (ev) => {
+      if (!ev.touches || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      startPt = { x: t.clientX, y: t.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        if (!startPt) return;
+        const rect = container.getBoundingClientRect();
+        const latlng = targetMap.containerPointToLatLng([startPt.x - rect.left, startPt.y - rect.top]);
+        triggerLongPressQuery(latlng.lat, latlng.lng);
+        startPt = null;
+      }, 600);
+    }, { passive: true });
+    container.addEventListener('touchmove', (ev) => {
+      if (!startPt || !ev.touches || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      if (Math.hypot(t.clientX - startPt.x, t.clientY - startPt.y) > 12) {
+        clearTimeout(pressTimer);
+        startPt = null;
+      }
+    }, { passive: true });
+    const cancelPress = () => { clearTimeout(pressTimer); startPt = null; };
+    container.addEventListener('touchend', cancelPress, { passive: true });
+    container.addEventListener('touchcancel', cancelPress, { passive: true });
   }
 
   function initInstallPrompt() {
