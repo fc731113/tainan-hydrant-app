@@ -1,6 +1,7 @@
 {
+  "id": "./",
   "name": "臺南水源查詢",
-  "short_name": "水源查詢",
+  "short_name": "臺南水源",
   "description": "臺南市消防栓、門牌與街道地圖極速查詢 PWA",
   "start_url": "./",
   "scope": "./",
