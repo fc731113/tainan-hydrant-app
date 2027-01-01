@@ -1854,17 +1854,24 @@
       return;
     }
 
-    hydrantList.innerHTML = top.map((item, idx) => {
+    window.__occItems = top;
+    renderHydrantList(top);
+  }
+
+  function renderHydrantList(top) {
+    const occupied = (item) => !!(window.__occTruckById && window.__occTruckById(item.id));
+    const ordered = top.map((item, idx) => ({ item, idx }))
+      .sort((a, b) => (occupied(b.item) - occupied(a.item)) || (a.item.dist - b.item.dist));
+    hydrantList.innerHTML = ordered.map(({ item, idx }, pos) => {
       const t = HYDRANT_TYPES[String(item.typeCode)] || { label: `型式代碼 ${item.typeCode}`, cls: 'type-above' };
       const navUrl = buildNavUrl(item.lat, item.lng);
       const panoUrl = buildPanoUrl(item.lat, item.lng);
-
       return `
         <article class="hydrant-card" data-idx="${idx}">
           <div class="h-top">
             <div class="h-left">
               <div class="h-badges">
-                <span class="rank">#${idx + 1}</span>
+                <span class="rank">#${pos + 1}</span>
                 <span class="type-badge ${t.cls}">${t.label}</span>
               </div>
               <div class="h-road">${escapeHtml(item.road)}</div>
@@ -1883,8 +1890,6 @@
           </div>
         </article>`;
     }).join('');
-
-    window.__occItems = top;
     if (window.__occRefreshBadges) window.__occRefreshBadges();
     hydrantList.querySelectorAll('[data-occ]').forEach((b)=>b.addEventListener('click',(e)=>{e.stopPropagation(); window.__occOpen(top[Number(b.dataset.occ)]);}));
     hydrantList.querySelectorAll('.hydrant-card').forEach((card) => {
@@ -1900,6 +1905,8 @@
       });
     });
   }
+  window.__occReorderList = () => { if (window.__occItems && window.__occItems.length) renderHydrantList(window.__occItems); };
+
 
   async function getCachedDistrictSet() {
     const set = new Set();
@@ -2187,6 +2194,7 @@ async function resolveCoordInput(inputText) {
   });
   window.__occEditById=function(id){var i=records.findIndex(function(r){return String(r.id)===String(id)});if(i<0)return;editing=i;pending=records[i];openSheet('變更佔據車號',records[i].truck);};
   function render(){
+    if(window.__occReorderList) window.__occReorderList();
     updateBadges();
     if(window.__occRefreshMap) window.__occRefreshMap();
     $('occCount').textContent=records.length+' 筆';
