@@ -189,6 +189,15 @@
     .status-bar.warn { border-left-color: var(--amber); color: #fde68a; }
 
     .map-wrap { display: none; flex-direction: column; gap: 8px; }
+    .map-box { position: relative; }
+    .map-fs-btn { position:absolute; top:10px; right:10px; z-index:1001; min-height:44px; padding:8px 14px; border-radius:10px; border:2px solid #fff; background:#b91c1c; color:#fff; font:inherit; font-weight:900; font-size:.95rem; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+    .map-addr { display:none; position:absolute; left:10px; right:118px; top:10px; z-index:1001; background:rgba(15,23,42,.92); color:#fff; border-radius:10px; padding:9px 12px; font-weight:900; font-size:1rem; line-height:1.35; word-break:break-all; }
+    .map-occ-sum { display:none; position:absolute; left:10px; right:10px; bottom:10px; z-index:1001; background:rgba(185,28,28,.94); color:#fff; border-radius:10px; padding:9px 12px; font-weight:800; font-size:.95rem; line-height:1.45; word-break:break-all; }
+    .map-box:fullscreen, .map-box.map-full-fallback { background:#0f172a; width:100%; height:100%; }
+    .map-box.map-full-fallback { position:fixed; inset:0; z-index:9999; }
+    .map-box:fullscreen #map, .map-box.map-full-fallback #map { width:100%; height:100%; border-radius:0; border:0; }
+    .map-box:fullscreen .map-addr, .map-box.map-full-fallback .map-addr,
+    .map-box:fullscreen .map-occ-sum:not(:empty), .map-box.map-full-fallback .map-occ-sum:not(:empty) { display:block; }
     .map-wrap.show { display: flex; }
     #map {
       width: 100%; height: 320px; border-radius: var(--radius);
@@ -462,7 +471,12 @@
   <div id="statusBar" class="status-bar"></div>
 
   <section id="mapWrap" class="map-wrap">
-    <div id="map"></div>
+    <div id="mapBox" class="map-box">
+      <div id="map"></div>
+      <div id="mapAddress" class="map-addr"></div>
+      <div id="mapOccSum" class="map-occ-sum"></div>
+      <button id="mapFsBtn" class="map-fs-btn" type="button">⛶ 全螢幕</button>
+    </div>
     <div class="map-legend">
       <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
       <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
@@ -1572,6 +1586,11 @@
     try { recs = JSON.parse(localStorage.getItem('tainan-hydrant-occupancy-v1') || '[]'); } catch (e) { recs = []; }
     const byId = {};
     recs.forEach(r => { byId[String(r.id)] = r.truck; });
+    const sumEl = document.getElementById('mapOccSum');
+    if (sumEl) {
+      const occItems = (items || []).filter(it => byId[String(it.id)]);
+      sumEl.textContent = occItems.length ? occItems.map(it => '🚒 ' + byId[String(it.id)] + ' 佔據 #' + it.id + '｜' + it.road).join('　') : '';
+    }
     (items || []).forEach(item => {
       const truck = byId[String(item.id)];
       if (!truck) return;
@@ -1637,6 +1656,8 @@
     });
 
     lastMapItems = items;
+    const addrEl = document.getElementById('mapAddress');
+    if (addrEl) addrEl.textContent = '📍 ' + label;
     renderOccLabels(items);
 
     setTimeout(() => {
@@ -2088,6 +2109,25 @@ async function resolveCoordInput(inputText) {
   };
   $('occClear').onclick=function(){if(records.length&&confirm('清空全部佔據紀錄？')){records=[];save();}};
   render();
+})();
+</script>
+
+<script>
+(function(){
+  var box=document.getElementById('mapBox'), btn=document.getElementById('mapFsBtn');
+  if(!box||!btn) return;
+  function isFull(){return document.fullscreenElement===box||box.classList.contains('map-full-fallback');}
+  function sync(){btn.textContent=isFull()?'✕ 退出全螢幕':'⛶ 全螢幕';setTimeout(function(){window.dispatchEvent(new Event('resize'));},120);}
+  btn.addEventListener('click',function(){
+    if(isFull()){
+      if(document.fullscreenElement) document.exitFullscreen().catch(function(){});
+      box.classList.remove('map-full-fallback'); sync(); return;
+    }
+    if(box.requestFullscreen){
+      box.requestFullscreen().then(sync).catch(function(){box.classList.add('map-full-fallback');sync();});
+    }else{box.classList.add('map-full-fallback');sync();}
+  });
+  document.addEventListener('fullscreenchange',sync);
 })();
 </script>
 </body>
