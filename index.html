@@ -232,6 +232,13 @@
     }
     .popup-btns a.nav { background: #1d4ed8; }
     .popup-btns a.pano { background: #334155; }
+    .popup-btns button {
+      grid-column: 1 / -1; border: 0; cursor: pointer; text-align: center; padding: 8px 6px;
+      border-radius: 6px; font-size: 0.85rem; font-weight: 800; color: #fff; background: #dc2626;
+      font-family: inherit;
+    }
+    .popup-btns button:active { background: #b91c1c; }
+    .popup-occ-status { font-size: 0.85rem; font-weight: 800; color: #dc2626; margin: 0 0 8px; }
 
     .result-header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; gap: 8px; }
     .result-title { font-size: 0.98rem; font-weight: 800; color: var(--accent); }
@@ -1639,16 +1646,21 @@
       });
 
       const marker = L.marker([item.lat, item.lng], { icon })
-        .bindPopup(`
+        .bindPopup(() => {
+          const truck = window.__occTruckById ? window.__occTruckById(item.id) : '';
+          return `
           <div class="popup-box">
             <strong>#${idx + 1} ${escapeHtml(t.label)}</strong>
             <div class="popup-meta">${escapeHtml(item.road)}<br>${Math.round(item.dist)}m（${item.compass.arrow} ${item.compass.name}）</div>
+            ${truck ? `<div class="popup-occ-status" data-popup-occ-status="${escapeHtml(String(item.id))}">🚒 ${escapeHtml(truck)}佔據中</div>` : ''}
             <div class="popup-btns">
               <a class="nav" href="${navUrl}" target="_blank" rel="noopener">導航前往</a>
               <a class="pano" href="${panoUrl}" target="_blank" rel="noopener">360° 街景</a>
+              <button type="button" data-popup-occ="${idx}" data-popup-occ-id="${escapeHtml(String(item.id))}">${truck ? '🚒 ' + escapeHtml(truck) + '佔據中・變更／刪除' : '紀錄佔據車輛'}</button>
             </div>
           </div>
-        `)
+        `;
+        })
         .addTo(mapLayerGroup);
 
       hydrantMarkers.push(marker);
@@ -2012,8 +2024,25 @@ async function resolveCoordInput(inputText) {
       if(truck){b.textContent=truck+'佔據中';b.hidden=false;}
       else{b.textContent='';b.hidden=true;}
     });
+    document.querySelectorAll('[data-popup-occ]').forEach(function(b){
+      var truck=byId[String(b.dataset.popupOccId)];
+      b.textContent=truck?('🚒 '+truck+'佔據中・變更／刪除'):'紀錄佔據車輛';
+    });
+    document.querySelectorAll('[data-popup-occ-status]').forEach(function(el){
+      var truck=byId[String(el.dataset.popupOccStatus)];
+      if(truck){el.textContent='🚒 '+truck+'佔據中';el.style.display='';}
+      else{el.textContent='';el.style.display='none';}
+    });
   }
   window.__occRefreshBadges=updateBadges;
+  window.__occTruckById=function(id){var r=records.find(function(x){return String(x.id)===String(id)});return r?r.truck:'';};
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('[data-popup-occ]'):null;
+    if(!b) return;
+    e.preventDefault();e.stopPropagation();
+    var item=(window.__occItems||[])[Number(b.dataset.popupOcc)];
+    if(item) window.__occOpen(item);
+  });
   document.addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('[data-occ-badge]'):null;
     if(!b||b.hidden) return;
