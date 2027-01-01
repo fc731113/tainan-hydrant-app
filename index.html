@@ -279,7 +279,14 @@
     .occ-text { width:100%; min-height:180px; margin-top:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px; font-size:.9rem; line-height:1.55; box-sizing:border-box; }
     .occ-sheet { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:3000; display:none; align-items:flex-end; justify-content:center; }
     .occ-sheet.open { display:flex; }
-    .occ-box { width:100%; max-width:640px; background:var(--surface); border-radius:18px 18px 0 0; padding:18px; box-sizing:border-box; }
+    .occ-box { width:100%; max-width:640px; max-height:88dvh; overflow-y:auto; background:var(--surface); border-radius:18px 18px 0 0; padding:18px; box-sizing:border-box; }
+    .occ-group { border:1px solid var(--border); border-radius:10px; margin:8px 0; background:var(--bg); }
+    .occ-group summary { min-height:48px; display:flex; align-items:center; padding:0 14px; font-weight:800; cursor:pointer; list-style:none; }
+    .occ-group summary::-webkit-details-marker { display:none; }
+    .occ-group summary::after { content:'＋'; margin-left:auto; color:var(--muted); }
+    .occ-group[open] summary::after { content:'－'; }
+    .occ-group .occ-quick { margin:0; padding:0 10px 12px; }
+    .occ-recent-label { font-weight:800; margin:12px 0 2px; }
     .occ-box h2 { margin:0 0 6px; font-size:1.1rem; }
     .occ-input { width:100%; min-height:54px; font-size:1.15rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px 12px; box-sizing:border-box; }
     .occ-quick { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
@@ -1906,7 +1913,7 @@ async function resolveCoordInput(inputText) {
   <div class="occ-box">
     <h2 id="occSheetTitle">紀錄佔據</h2>
     <div id="occSheetMeta" class="occ-meta"></div>
-    <div class="occ-quick" id="occQuick"></div>
+    <div id="occQuick"></div>
     <input id="occTruck" class="occ-input" type="text" placeholder="例：永華11、仁德61" autocomplete="off" enterkeyhint="done">
     <div class="occ-row">
       <button id="occSave" class="occ-btn primary" type="button">儲存紀錄</button>
@@ -1956,8 +1963,24 @@ async function resolveCoordInput(inputText) {
     $('occSheetTitle').textContent=title;
     $('occSheetMeta').textContent=pending?('#'+pending.id+' '+pending.type+'｜'+pending.address):'';
     $('occTruck').value=truck||'';
-    var units=['永華','仁德','安平','東門','復興','和緯','公園','大橋','新化','善化','新市','歸仁'];
-    $('occQuick').innerHTML=units.map(function(u){return '<button class="occ-chip" type="button" data-u="'+u+'">'+u+'</button>'}).join('');
+    var groups=[
+      ['第一大隊',['新營','柳營','鹽水','白河','關嶺','後壁','東山','東原']],
+      ['第二大隊',['麻豆','下營','六甲','官田','玉井','楠西','南化']],
+      ['第三大隊',['佳里','西港','七股','學甲','北門','將軍']],
+      ['第四大隊',['新化','山上','左鎮','新市','南科','善化','大內','安定']],
+      ['第五大隊',['永康','鹽行','關廟','歸仁','復興','保西','文賢','仁德','大灣','龍崎']],
+      ['第六大隊',['和緯','永華','公園','安南','安平','安和','土城']],
+      ['第七大隊',['德興','灣裡','南門','後甲','崇善','中正','東門']],
+      ['特搜大隊',['特搜']]
+    ];
+    var recent=[]; try{recent=JSON.parse(localStorage.getItem('tainan-hydrant-occ-recent-units')||'[]')}catch(e){recent=[]}
+    function chips(list){return list.map(function(u){return '<button class="occ-chip" type="button" data-u="'+u+'">'+u+'</button>'}).join('')}
+    var html='';
+    if(recent.length) html+='<div class="occ-recent-label">最近使用</div><div class="occ-quick">'+chips(recent.slice(0,8))+'</div>';
+    html+=groups.map(function(g){
+      return '<details class="occ-group"><summary>'+g[0]+'（'+g[1].length+'）</summary><div class="occ-quick">'+chips(g[1])+'</div></details>';
+    }).join('');
+    $('occQuick').innerHTML=html;
     document.querySelectorAll('[data-u]').forEach(function(b){b.onclick=function(){$('occTruck').value=b.dataset.u;$('occTruck').focus();}});
     $('occSheet').classList.add('open');
     setTimeout(function(){$('occTruck').focus()},80);
@@ -1973,6 +1996,11 @@ async function resolveCoordInput(inputText) {
   $('occSave').onclick=function(){
     var truck=$('occTruck').value.trim();
     if(!truck){alert('請輸入消防車代號');$('occTruck').focus();return;}
+    var allUnits=['新營','柳營','鹽水','白河','關嶺','後壁','東山','東原','麻豆','下營','六甲','官田','玉井','楠西','南化','佳里','西港','七股','學甲','北門','將軍','新化','山上','左鎮','新市','南科','善化','大內','安定','永康','鹽行','關廟','歸仁','復興','保西','文賢','仁德','大灣','龍崎','和緯','永華','公園','安南','安平','安和','土城','德興','灣裡','南門','後甲','崇善','中正','東門','特搜'];
+    var unit=allUnits.filter(function(u){return truck.indexOf(u)===0}).sort(function(a,b){return b.length-a.length})[0];
+    if(unit){var recent=[];try{recent=JSON.parse(localStorage.getItem('tainan-hydrant-occ-recent-units')||'[]')}catch(e){}
+      recent=[unit].concat(recent.filter(function(u){return u!==unit})).slice(0,8);
+      try{localStorage.setItem('tainan-hydrant-occ-recent-units',JSON.stringify(recent))}catch(e){}}
     if(editing>=0){records[editing].truck=truck;}
     else{records.push({truck:truck,id:pending.id,type:pending.type,address:pending.address,lat:pending.lat,lng:pending.lng,time:fmtTime(new Date())});}
     $('occSheet').classList.remove('open'); save(); toast('已儲存佔據紀錄');

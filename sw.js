@@ -1,5 +1,5 @@
 const CITY_PREFIX = 'tn';
-const CORE_CACHE = `${CITY_PREFIX}-core-v2`;
+const CORE_CACHE = `${CITY_PREFIX}-core-v3`;
 const DATA_CACHE = `${CITY_PREFIX}-data-v1`;
 const ADDR_CACHE = `${CITY_PREFIX}-addr-v1`;
 const TILE_CACHE = `${CITY_PREFIX}-tiles-v1`;
