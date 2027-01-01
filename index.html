@@ -262,6 +262,30 @@
     .act-nav { background: #1d4ed8; color: #fff; }
     .act-pano { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 
+
+    .act-occ { background:#b91c1c; color:#fff; border:0; cursor:pointer; font:inherit; }
+    .h-actions { grid-template-columns: 1fr 1fr 1fr; }
+    .occ-section { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+    .occ-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .occ-head h2 { margin:0; font-size:1.05rem; }
+    .occ-count { background:#b91c1c; color:#fff; border-radius:999px; padding:2px 10px; font-weight:800; }
+    .occ-item { border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:10px; }
+    .occ-item b { font-size:1rem; }
+    .occ-meta { color:var(--muted); font-size:.85rem; margin-top:4px; word-break:break-all; }
+    .occ-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .occ-btn { min-height:48px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800; font-size:.95rem; cursor:pointer; }
+    .occ-btn.primary { background:#b91c1c; color:#fff; border:0; }
+    .occ-btn.danger { color:#fca5a5; }
+    .occ-text { width:100%; min-height:180px; margin-top:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px; font-size:.9rem; line-height:1.55; box-sizing:border-box; }
+    .occ-sheet { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:3000; display:none; align-items:flex-end; justify-content:center; }
+    .occ-sheet.open { display:flex; }
+    .occ-box { width:100%; max-width:640px; background:var(--surface); border-radius:18px 18px 0 0; padding:18px; box-sizing:border-box; }
+    .occ-box h2 { margin:0 0 6px; font-size:1.1rem; }
+    .occ-input { width:100%; min-height:54px; font-size:1.15rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px 12px; box-sizing:border-box; }
+    .occ-quick { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+    .occ-chip { min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:700; cursor:pointer; }
+    .occ-toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#14532d; color:#fff; padding:12px 20px; border-radius:999px; font-weight:800; z-index:4000; display:none; }
+
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       z-index: 2000; display: none; align-items: flex-end; justify-content: center;
@@ -441,6 +465,18 @@
   </div>
 
   <section id="hydrantList" class="hydrant-list"></section>
+
+  <section id="occSection" class="occ-section">
+    <div class="occ-head"><h2>消防栓佔據紀錄</h2><span id="occCount" class="occ-count">0 筆</span></div>
+    <div class="occ-meta">查詢後在消防栓卡片點「紀錄佔據」，輸入車號儲存。紀錄保存在本機，重新開啟還在。</div>
+    <div id="occList"></div>
+    <textarea id="occText" class="occ-text" readonly placeholder="尚無紀錄"></textarea>
+    <div class="occ-row">
+      <button id="occCopy" class="occ-btn primary" type="button">複製全部</button>
+      <button id="occDownload" class="occ-btn" type="button">下載文字檔</button>
+      <button id="occClear" class="occ-btn danger" type="button">清空全部</button>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -1633,13 +1669,16 @@
           <div class="h-actions">
             <a class="act-btn act-nav" href="${navUrl}" target="_blank" rel="noopener">導航前往</a>
             <a class="act-btn act-pano" href="${panoUrl}" target="_blank" rel="noopener">360° 街景</a>
+            <button class="act-btn act-occ" type="button" data-occ="${idx}">紀錄佔據</button>
           </div>
         </article>`;
     }).join('');
 
+    window.__occItems = top;
+    hydrantList.querySelectorAll('[data-occ]').forEach((b)=>b.addEventListener('click',(e)=>{e.stopPropagation(); window.__occOpen(top[Number(b.dataset.occ)]);}));
     hydrantList.querySelectorAll('.hydrant-card').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('a')) return;
+        if (e.target.closest('a,button')) return;
         const idx = Number(card.dataset.idx);
         const marker = hydrantMarkers[idx];
         if (marker && map) {
@@ -1860,6 +1899,100 @@ async function resolveCoordInput(inputText) {
       handleMaybeShortUrl(el, coordBtn);
     }, 50);
   });
+})();
+</script>
+
+<div id="occSheet" class="occ-sheet">
+  <div class="occ-box">
+    <h2 id="occSheetTitle">紀錄佔據</h2>
+    <div id="occSheetMeta" class="occ-meta"></div>
+    <div class="occ-quick" id="occQuick"></div>
+    <input id="occTruck" class="occ-input" type="text" placeholder="例：永華11、仁德61" autocomplete="off" enterkeyhint="done">
+    <div class="occ-row">
+      <button id="occSave" class="occ-btn primary" type="button">儲存紀錄</button>
+      <button id="occCancel" class="occ-btn" type="button">取消</button>
+    </div>
+  </div>
+</div>
+<div id="occToast" class="occ-toast"></div>
+
+<script>
+(function(){
+  var KEY='tainan-hydrant-occupancy-v1';
+  var records=[]; try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){records=[]}
+  var pending=null, editing=-1;
+  var $=function(id){return document.getElementById(id)};
+  function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function pad(n){return String(n).padStart(2,'0')}
+  function fmtTime(d){return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+  function save(){localStorage.setItem(KEY,JSON.stringify(records)); render();}
+  function buildText(){
+    if(!records.length) return '';
+    var out=['【消防栓佔據紀錄】'+fmtTime(new Date()),''];
+    records.forEach(function(r,i){
+      out.push((i+1)+'. '+r.truck+' 佔據消防栓 #'+r.id+'（'+r.type+'）');
+      out.push('地址：'+r.address);
+      out.push('座標：'+Number(r.lat).toFixed(6)+', '+Number(r.lng).toFixed(6));
+      out.push('地圖：https://maps.google.com/?q='+r.lat+','+r.lng);
+      out.push('紀錄時間：'+r.time);
+      out.push('');
+    });
+    return out.join('\n').trim();
+  }
+  function render(){
+    $('occCount').textContent=records.length+' 筆';
+    $('occText').value=buildText();
+    $('occList').innerHTML=records.length?records.map(function(r,i){
+      return '<div class="occ-item"><b>'+esc(r.truck)+' 佔據 #'+esc(r.id)+'（'+esc(r.type)+'）</b>'+
+      '<div class="occ-meta">'+esc(r.address)+'<br>'+Number(r.lat).toFixed(6)+', '+Number(r.lng).toFixed(6)+'｜'+esc(r.time)+'</div>'+
+      '<div class="occ-row"><button class="occ-btn" data-edit="'+i+'" type="button">修改車號</button>'+
+      '<button class="occ-btn danger" data-del="'+i+'" type="button">刪除</button></div></div>';
+    }).join(''):'<div class="occ-meta" style="margin-top:10px;">尚無佔據紀錄。</div>';
+    document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirm('刪除這筆紀錄？')){records.splice(Number(b.dataset.del),1);save();}}});
+    document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){var i=Number(b.dataset.edit);editing=i;pending=records[i];openSheet('修改車號',records[i].truck);}});
+  }
+  function toast(msg){var t=$('occToast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none'},2200);}
+  function openSheet(title,truck){
+    $('occSheetTitle').textContent=title;
+    $('occSheetMeta').textContent=pending?('#'+pending.id+' '+pending.type+'｜'+pending.address):'';
+    $('occTruck').value=truck||'';
+    var units=['永華','仁德','安平','東門','復興','和緯','公園','大橋','新化','善化','新市','歸仁'];
+    $('occQuick').innerHTML=units.map(function(u){return '<button class="occ-chip" type="button" data-u="'+u+'">'+u+'</button>'}).join('');
+    document.querySelectorAll('[data-u]').forEach(function(b){b.onclick=function(){$('occTruck').value=b.dataset.u;$('occTruck').focus();}});
+    $('occSheet').classList.add('open');
+    setTimeout(function(){$('occTruck').focus()},80);
+  }
+  window.__occOpen=function(item){
+    if(!item) return;
+    editing=-1;
+    var types={'0':'地上單口','2':'地上雙口','4':'地下式'};
+    pending={id:item.id,type:types[String(item.typeCode)]||('型式代碼 '+item.typeCode),address:item.road,lat:item.lat,lng:item.lng};
+    openSheet('紀錄佔據','');
+  };
+  $('occCancel').onclick=function(){$('occSheet').classList.remove('open')};
+  $('occSave').onclick=function(){
+    var truck=$('occTruck').value.trim();
+    if(!truck){alert('請輸入消防車代號');$('occTruck').focus();return;}
+    if(editing>=0){records[editing].truck=truck;}
+    else{records.push({truck:truck,id:pending.id,type:pending.type,address:pending.address,lat:pending.lat,lng:pending.lng,time:fmtTime(new Date())});}
+    $('occSheet').classList.remove('open'); save(); toast('已儲存佔據紀錄');
+    $('occSection').scrollIntoView({behavior:'smooth'});
+  };
+  $('occTruck').addEventListener('keydown',function(e){if(e.key==='Enter')$('occSave').click();});
+  $('occCopy').onclick=async function(){
+    var text=buildText(); if(!text){alert('尚無紀錄');return;}
+    try{await navigator.clipboard.writeText(text);toast('已複製，可貼到 LINE 群組');}
+    catch(e){$('occText').focus();$('occText').select();try{document.execCommand('copy');toast('已複製，可貼到 LINE 群組');}catch(_){toast('請長按預覽文字全選複製');}}
+  };
+  $('occDownload').onclick=function(){
+    var text=buildText(); if(!text){alert('尚無紀錄');return;}
+    var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='消防栓佔據紀錄-'+fmtTime(new Date()).replace(/[/: ]/g,'-')+'.txt';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  };
+  $('occClear').onclick=function(){if(records.length&&confirm('清空全部佔據紀錄？')){records=[];save();}};
+  render();
 })();
 </script>
 </body>
