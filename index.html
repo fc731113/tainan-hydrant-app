@@ -264,6 +264,8 @@
 
 
     .act-occ { background:#b91c1c; color:#fff; border:0; cursor:pointer; font:inherit; }
+    .occ-badge { margin-top:8px; min-height:40px; padding:8px 12px; border-radius:999px; border:1px solid #fca5a5; background:#b91c1c; color:#fff; font-weight:900; font-size:.92rem; cursor:pointer; white-space:nowrap; }
+    .occ-badge[hidden] { display:none; }
     .h-actions { grid-template-columns: 1fr 1fr 1fr; }
     .occ-section { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
     .occ-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -1671,6 +1673,7 @@
             <div class="h-right">
               <div class="h-dist">${Math.round(item.dist)}<small>m</small></div>
               <div class="h-dir">${item.compass.arrow} ${item.compass.name}</div>
+              <div><button class="occ-badge" type="button" data-occ-badge="${escapeHtml(String(item.id))}" hidden></button></div>
             </div>
           </div>
           <div class="h-actions">
@@ -1682,6 +1685,7 @@
     }).join('');
 
     window.__occItems = top;
+    if (window.__occRefreshBadges) window.__occRefreshBadges();
     hydrantList.querySelectorAll('[data-occ]').forEach((b)=>b.addEventListener('click',(e)=>{e.stopPropagation(); window.__occOpen(top[Number(b.dataset.occ)]);}));
     hydrantList.querySelectorAll('.hydrant-card').forEach((card) => {
       card.addEventListener('click', (e) => {
@@ -1919,6 +1923,7 @@ async function resolveCoordInput(inputText) {
       <button id="occSave" class="occ-btn primary" type="button">儲存紀錄</button>
       <button id="occCancel" class="occ-btn" type="button">取消</button>
     </div>
+    <button id="occDelete" class="occ-btn danger" type="button" style="width:100%;margin-top:8px;display:none;">刪除佔據紀錄</button>
   </div>
 </div>
 <div id="occToast" class="occ-toast"></div>
@@ -1946,7 +1951,25 @@ async function resolveCoordInput(inputText) {
     });
     return out.join('\n').trim();
   }
+  function updateBadges(){
+    var byId={}; records.forEach(function(r){byId[String(r.id)]=r.truck});
+    document.querySelectorAll('[data-occ-badge]').forEach(function(b){
+      var truck=byId[String(b.dataset.occBadge)];
+      if(truck){b.textContent=truck+'佔據中';b.hidden=false;}
+      else{b.textContent='';b.hidden=true;}
+    });
+  }
+  window.__occRefreshBadges=updateBadges;
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('[data-occ-badge]'):null;
+    if(!b||b.hidden) return;
+    e.stopPropagation();
+    var i=records.findIndex(function(r){return String(r.id)===String(b.dataset.occBadge)});
+    if(i<0) return;
+    editing=i;pending=records[i];openSheet('變更佔據車號',records[i].truck);
+  });
   function render(){
+    updateBadges();
     $('occCount').textContent=records.length+' 筆';
     $('occText').value=buildText();
     $('occList').innerHTML=records.length?records.map(function(r,i){
@@ -1963,6 +1986,7 @@ async function resolveCoordInput(inputText) {
     $('occSheetTitle').textContent=title;
     $('occSheetMeta').textContent=pending?('#'+pending.id+' '+pending.type+'｜'+pending.address):'';
     $('occTruck').value=truck||'';
+    $('occDelete').style.display=editing>=0?'block':'none';
     var groups=[
       ['第一大隊',['新營','柳營','鹽水','白河','關嶺','後壁','東山','東原']],
       ['第二大隊',['麻豆','下營','六甲','官田','玉井','楠西','南化']],
@@ -1987,12 +2011,20 @@ async function resolveCoordInput(inputText) {
   }
   window.__occOpen=function(item){
     if(!item) return;
+    var existing=records.findIndex(function(r){return String(r.id)===String(item.id)});
+    if(existing>=0){editing=existing;pending=records[existing];openSheet('變更佔據車號',records[existing].truck);return;}
     editing=-1;
     var types={'0':'地上單口','2':'地上雙口','4':'地下式'};
     pending={id:item.id,type:types[String(item.typeCode)]||('型式代碼 '+item.typeCode),address:item.road,lat:item.lat,lng:item.lng};
     openSheet('紀錄佔據','');
   };
   $('occCancel').onclick=function(){$('occSheet').classList.remove('open')};
+  $('occDelete').onclick=function(){
+    if(editing<0) return;
+    if(!confirm('刪除這筆佔據紀錄？')) return;
+    records.splice(editing,1);editing=-1;
+    $('occSheet').classList.remove('open');save();toast('已刪除佔據紀錄');
+  };
   $('occSave').onclick=function(){
     var truck=$('occTruck').value.trim();
     if(!truck){alert('請輸入消防車代號');$('occTruck').focus();return;}
