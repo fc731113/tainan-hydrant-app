@@ -306,7 +306,7 @@
     .occ-btn.primary { background:#b91c1c; color:#fff; border:0; }
     .occ-btn.danger { color:#fca5a5; }
     .occ-text { width:100%; min-height:180px; margin-top:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px; font-size:.9rem; line-height:1.55; box-sizing:border-box; }
-    .occ-sheet { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:3000; display:none; align-items:flex-end; justify-content:center; }
+    .occ-sheet { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:20000; display:none; align-items:flex-end; justify-content:center; }
     .occ-sheet.open { display:flex; }
     .occ-box { width:100%; max-width:640px; max-height:88dvh; overflow-y:auto; background:var(--surface); border-radius:18px 18px 0 0; padding:18px; box-sizing:border-box; }
     .occ-group { border:1px solid var(--border); border-radius:10px; margin:8px 0; background:var(--bg); }
@@ -320,7 +320,7 @@
     .occ-input { width:100%; min-height:54px; font-size:1.15rem; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:10px 12px; box-sizing:border-box; }
     .occ-quick { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
     .occ-chip { min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:700; cursor:pointer; }
-    .occ-toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#14532d; color:#fff; padding:12px 20px; border-radius:999px; font-weight:800; z-index:4000; display:none; }
+    .occ-toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#14532d; color:#fff; padding:12px 20px; border-radius:999px; font-weight:800; z-index:20001; display:none; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
@@ -2200,8 +2200,18 @@ async function resolveCoordInput(inputText) {
     document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirm('刪除這筆紀錄？')){records.splice(Number(b.dataset.del),1);save();}}});
     document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){var i=Number(b.dataset.edit);editing=i;pending=records[i];openSheet('修改車號',records[i].truck);}});
   }
-  function toast(msg){var t=$('occToast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none'},2200);}
+  function mountOcc(){
+    var box=document.getElementById('mapBox');
+    var host=document.fullscreenElement||(box&&box.classList.contains('map-full-fallback')?box:document.body);
+    var sheet=$('occSheet'),t=$('occToast');
+    if(sheet&&sheet.parentNode!==host)host.appendChild(sheet);
+    if(t&&t.parentNode!==host)host.appendChild(t);
+  }
+  document.addEventListener('fullscreenchange',function(){mountOcc();});
+  function toast(msg){mountOcc();var t=$('occToast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none'},2200);}
   function openSheet(title,truck){
+    mountOcc();
+    $('occDelete').textContent='刪除佔據紀錄';$('occDelete').dataset.arm='';
     $('occSheetTitle').textContent=title;
     $('occSheetMeta').textContent=pending?('#'+pending.id+' '+pending.type+'｜'+pending.address):'';
     $('occTruck').value=truck||'';
@@ -2240,13 +2250,13 @@ async function resolveCoordInput(inputText) {
   $('occCancel').onclick=function(){$('occSheet').classList.remove('open')};
   $('occDelete').onclick=function(){
     if(editing<0) return;
-    if(!confirm('刪除這筆佔據紀錄？')) return;
+    if(!$('occDelete').dataset.arm){$('occDelete').dataset.arm='1';$('occDelete').textContent='確認刪除這筆紀錄？再點一次';return;}
     records.splice(editing,1);editing=-1;
     $('occSheet').classList.remove('open');save();toast('已刪除佔據紀錄');
   };
   $('occSave').onclick=function(){
     var truck=$('occTruck').value.trim();
-    if(!truck){alert('請輸入消防車代號');$('occTruck').focus();return;}
+    if(!truck){toast('請輸入消防車代號');$('occTruck').focus();return;}
     var allUnits=['新營','柳營','鹽水','白河','關嶺','後壁','東山','東原','麻豆','下營','六甲','官田','玉井','楠西','南化','佳里','西港','七股','學甲','北門','將軍','新化','山上','左鎮','新市','南科','善化','大內','安定','永康','鹽行','關廟','歸仁','復興','保西','文賢','仁德','大灣','龍崎','和緯','永華','公園','安南','安平','安和','土城','德興','灣裡','南門','後甲','崇善','中正','東門','特搜'];
     var unit=allUnits.filter(function(u){return truck.indexOf(u)===0}).sort(function(a,b){return b.length-a.length})[0];
     if(unit){var recent=[];try{recent=JSON.parse(localStorage.getItem('tainan-hydrant-occ-recent-units')||'[]')}catch(e){}
@@ -2255,7 +2265,7 @@ async function resolveCoordInput(inputText) {
     if(editing>=0){records[editing].truck=truck;}
     else{records.push({truck:truck,id:pending.id,type:pending.type,address:pending.address,lat:pending.lat,lng:pending.lng,time:fmtTime(new Date())});}
     $('occSheet').classList.remove('open'); save(); toast('已儲存佔據紀錄');
-    $('occSection').scrollIntoView({behavior:'smooth'});
+    if(!document.fullscreenElement&&!document.querySelector('.map-full-fallback'))$('occSection').scrollIntoView({behavior:'smooth'});
   };
   $('occTruck').addEventListener('keydown',function(e){if(e.key==='Enter')$('occSave').click();});
   $('occCopy').onclick=async function(){
