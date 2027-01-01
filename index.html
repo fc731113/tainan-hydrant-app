@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0f19" />
+  <meta name="theme-color" content="#efe7d3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="臺南消防栓查詢" />
@@ -416,6 +416,132 @@
       touch-action: none;
     }
   </style>
+
+  <!-- 介面重設計：緊急專心・與開場同一設計系統 -->
+  <style id="emergency-redesign">
+    :root{
+      --bg:#efe7d3; --surface:#f7f1de; --surface-2:#ece0c4; --border:#c9b995;
+      --ink:#33302a; --text:#33302a; --muted:#6b6250;
+      --primary:#c0392b; --accent:#2e6f73; --amber:#b06a3b; --green:#2e6f73;
+      --radius:16px; --shadow:0 4px 16px rgba(51,48,42,.14);
+    }
+    body{background:linear-gradient(180deg,#f2ead6,#e9dec3);color:var(--ink);
+      font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:17px}
+    .top-disclaimer-note{background:transparent;border-bottom:1px solid var(--border);color:var(--muted);font-size:.72rem;padding:5px 10px}
+    header{background:rgba(247,241,222,.96);border-bottom:2px solid var(--ink);padding:10px 14px}
+    .brand-title{font-family:"Noto Serif TC","Songti TC",serif;font-size:1.22rem;letter-spacing:.14em;color:var(--ink)}
+    .brand-sub{color:var(--accent);letter-spacing:.3em;font-size:.7rem;font-weight:700}
+    .pill{background:var(--primary);border:none;color:#f6efdd;font-size:.85rem;padding:7px 12px}
+    .btn-pack{background:transparent;color:var(--ink);border:2px solid var(--ink);min-height:44px;padding:8px 14px;font-size:.9rem}
+    main{max-width:680px;padding:16px 14px 20px;gap:16px}
+    /* 緊急第一層：定位與查詢最大最上 */
+    .btn-gps{min-height:68px;padding:18px;border-radius:var(--radius);background:var(--primary);color:#fff;
+      font-size:1.28rem;font-weight:900;letter-spacing:.12em;box-shadow:0 6px 18px rgba(192,57,43,.35);border:2px solid #922b21}
+    .card,.occ-section{background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .tabs{gap:10px;margin-bottom:14px}
+    .tab-btn{min-height:52px;border-radius:12px;border:2px solid var(--border);background:transparent;color:var(--muted);font-size:1.05rem}
+    .tab-btn.active{background:var(--ink);color:#f6efdd;border-color:var(--ink)}
+    .panel{gap:12px}
+    select,input[type="text"],input[type="email"],textarea{min-height:58px;padding:14px;border-radius:12px;
+      border:2px solid var(--ink);background:#fffdf4;color:var(--ink);font-size:1.12rem}
+    select:focus,input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(192,57,43,.2)}
+    .btn-search{min-height:60px;padding:15px;border-radius:12px;background:var(--primary);color:#fff;
+      font-size:1.15rem;font-weight:900;letter-spacing:.1em;border:2px solid #922b21;width:100%}
+    .hint{font-size:.85rem;color:var(--muted)}
+    .cand-item{min-height:52px;padding:13px;border:1.5px solid var(--border);background:#fffdf4;color:var(--ink);font-size:1rem;border-radius:12px}
+    .status-bar{background:var(--surface);border:1.5px solid var(--ink);border-left:6px solid var(--accent);color:var(--ink);font-size:1rem;padding:13px;border-radius:12px}
+    .status-bar.error{border-left-color:var(--primary);color:#922b21}
+    .status-bar.warn{border-left-color:var(--amber);color:#7e5109}
+    /* 地圖 */
+    #map{height:340px;border:2px solid var(--ink);border-radius:var(--radius);background:#e6dbc2}
+    .map-fs-btn{min-height:52px;padding:10px 18px;border-radius:12px;border:2px solid #f6efdd;background:var(--primary);font-size:1.02rem}
+    .map-addr{background:rgba(51,48,42,.94);color:#f6efdd;border-radius:12px}
+    .map-occ-sum{background:rgba(192,57,43,.95);border-radius:12px}
+    .map-box:fullscreen,.map-box.map-full-fallback{background:#efe7d3}
+    .map-legend{font-size:.86rem;color:var(--muted)}
+    .pin-above{background:#c0392b}.pin-dual{background:#b06a3b}.pin-under{background:#2e6f73}
+    .h-pin{width:30px;height:30px;font-size:13px;border:2.5px solid #f6efdd}
+    .center-pin{background:#33302a;border:3px solid #f6efdd;box-shadow:0 0 0 5px rgba(51,48,42,.3)}
+    .occ-map-label{background:#c0392b;border:2.5px solid #f6efdd;font-size:14px;padding:5px 12px 5px 8px}
+    /* 清單：距離型式大字，佔據紅標籤一眼看到 */
+    .result-title{font-family:"Noto Serif TC",serif;font-size:1.12rem;color:var(--ink);letter-spacing:.05em}
+    .result-meta{font-size:.88rem}
+    .hydrant-list{gap:12px}
+    .hydrant-card{background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;gap:12px}
+    .hydrant-card:active{border-color:var(--primary)}
+    .rank{background:var(--ink);color:#f6efdd;font-size:.85rem;padding:3px 9px;border-radius:7px}
+    .type-badge{font-size:.95rem;padding:4px 11px;border-radius:7px}
+    .type-above{background:rgba(192,57,43,.13);color:#922b21;border:1.5px solid #c0392b}
+    .type-above-dual{background:rgba(176,106,59,.15);color:#7e4a1f;border:1.5px solid #b06a3b}
+    .type-under{background:rgba(46,111,115,.13);color:#1e4d50;border:1.5px solid #2e6f73}
+    .h-road{font-size:1.14rem;font-weight:800}
+    .h-id{font-size:.84rem;color:var(--muted)}
+    .h-dist{font-size:1.85rem;color:var(--accent)}
+    .h-dir{background:transparent;border:1.5px solid var(--border);font-size:.92rem;padding:3px 10px}
+    .occ-badge{min-height:48px;background:var(--primary);border:2px solid #922b21;font-size:1rem;padding:10px 16px}
+    /* 按鈕階層統一：主行動硃砂，次行動墨色外框 */
+    .h-actions{gap:10px}
+    .act-btn{min-height:56px;padding:13px 6px;border-radius:12px;font-size:1rem;font-weight:900}
+    .act-nav,.act-pano{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+    .act-occ{background:var(--primary);color:#fff;border:2px solid #922b21}
+    .popup-box{color:var(--ink);min-width:220px}
+    .popup-box strong{font-size:1.02rem}
+    .popup-meta{color:var(--muted);font-size:.88rem}
+    .popup-btns{gap:8px}
+    .popup-btns a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:.92rem}
+    .popup-btns a.nav,.popup-btns a.pano{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+    .popup-btns button{min-height:52px;border-radius:10px;font-size:.98rem;background:var(--primary)}
+    .popup-occ-status{color:var(--primary);font-size:.95rem}
+    /* 佔據紀錄：複製固定好找 */
+    .occ-head h2{font-family:"Noto Serif TC",serif;font-size:1.2rem;letter-spacing:.08em}
+    .occ-count{background:var(--primary);font-size:.95rem;padding:4px 13px}
+    .occ-item{border:1.5px solid var(--border);background:#fffdf4;border-radius:12px;padding:13px}
+    .occ-item b{font-size:1.08rem}
+    .occ-meta{font-size:.9rem}
+    .occ-text{background:#fffdf4;border:1.5px solid var(--border);color:var(--ink);font-size:.95rem;border-radius:12px}
+    .occ-row{position:sticky;bottom:10px;background:var(--surface);padding:8px 0 2px;z-index:5}
+    .occ-btn{min-height:56px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:1.02rem;font-weight:900}
+    .occ-btn.primary{background:var(--primary);color:#fff;border-color:#922b21}
+    .occ-btn.danger{color:var(--primary);border-color:var(--primary)}
+    .occ-sheet{background:rgba(51,48,42,.72)}
+    .occ-box{background:var(--surface);border-top:3px solid var(--ink);border-radius:20px 20px 0 0;padding:20px}
+    .occ-box h2{font-family:"Noto Serif TC",serif;font-size:1.25rem}
+    .occ-input{min-height:60px;border:2px solid var(--ink);background:#fffdf4;color:var(--ink);font-size:1.25rem;border-radius:12px}
+    .occ-group{border:1.5px solid var(--border);background:#fffdf4;border-radius:12px}
+    .occ-group summary{min-height:54px;font-size:1.02rem}
+    .occ-chip{min-height:50px;padding:10px 17px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:1rem;font-weight:800}
+    .occ-toast{background:var(--ink);color:#f6efdd;font-size:1rem;padding:14px 24px}
+    /* 次要資訊收摺到底部 */
+    .faq-box{background:var(--surface);border:1.5px solid var(--border);border-left:5px solid var(--accent);border-radius:var(--radius);padding:13px 15px;box-shadow:none}
+    .faq-summary{color:var(--ink);font-size:.98rem;min-height:32px}
+    .faq-list li{background:#fffdf4;border-left:4px solid var(--accent);border-radius:10px;padding:11px 13px}
+    .faq-list li strong{color:var(--accent);font-size:.95rem}
+    /* 彈窗與說明同一色系 */
+    .modal{background:var(--surface);border-top:3px solid var(--ink);border-radius:20px 20px 0 0}
+    .modal-head{border-bottom:1.5px solid var(--border)}
+    .modal-head h2{font-family:"Noto Serif TC",serif}
+    .btn-close{min-height:46px;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:8px 16px}
+    .guide-banner,.guide-step{background:#fffdf4;border:1.5px solid var(--border);border-radius:14px}
+    .guide-step-title{color:var(--accent)}
+    .guide-num{background:var(--primary)}
+    .guide-step ul{color:var(--muted)}
+    .guide-table th{background:var(--surface-2);color:var(--ink)}
+    .guide-table td{color:var(--muted)}
+    .guide-table th,.guide-table td{border-color:var(--border)}
+    .guide-action{min-height:52px;background:transparent;border:2px solid var(--ink);color:var(--ink);border-radius:12px;font-size:.98rem}
+    .guide-action.green{background:rgba(46,111,115,.12);border-color:var(--accent);color:#1e4d50}
+    .btn-guide-done{min-height:58px;background:var(--primary);border:2px solid #922b21;border-radius:12px;font-size:1.08rem}
+    .btn-tool{min-height:54px;background:transparent;border:2px solid var(--ink);color:var(--ink);border-radius:12px;font-size:.98rem}
+    .btn-tool.primary{background:var(--primary);border-color:#922b21;color:#fff}
+    .progress-wrap{color:var(--accent)}
+    .progress-fill{background:var(--accent)}
+    .dist-chip{min-height:56px;background:#fffdf4;border:1.5px solid var(--border);color:var(--muted);border-radius:12px;font-size:.95rem}
+    .dist-chip.cached{border-color:var(--accent);background:rgba(46,111,115,.12);color:var(--ink)}
+    footer{border-top:1.5px solid var(--border);color:var(--muted)}
+    .link-btn{color:var(--accent);min-height:40px}
+    button:active,a.act-btn:active{transform:scale(.98)}
+    @media (max-width:420px){.h-actions{grid-template-columns:1fr 1fr 1fr}.act-btn{font-size:.94rem;padding:12px 2px}}
+  </style>
 </head>
 <body>
 
@@ -438,18 +564,6 @@
 </header>
 
 <main>
-  <!-- COMMON_FAQ_TOP_START -->
-  <details class="faq-box" open>
-    <summary class="faq-summary">
-      <span>常見操作問題及建議</span>
-      <span class="faq-toggle-hint">點此收合／展開</span>
-    </summary>
-    <ul class="faq-list">
-      <li><strong>街景確認位置</strong>點地圖點位或清單開 Google 街景確認消防栓；若跳出店家照片，關閉查詢點後點地圖道路。</li>
-      <li><strong>佔據紀錄截圖</strong>幕僚可用快取紀錄佔據車輛，地圖顯示後截圖回報。</li>
-    </ul>
-  </details>
-  <!-- COMMON_FAQ_TOP_END -->
 
   <button id="gpsBtn" class="btn-gps" type="button">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -493,10 +607,10 @@
       <button id="mapFsBtn" class="map-fs-btn" type="button">⛶ 全螢幕</button>
     </div>
     <div class="map-legend">
-      <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上雙口</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#0284c7"></span>地下式</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#33302a"></span>查詢點</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#c0392b"></span>地上單口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#b06a3b"></span>地上雙口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#2e6f73"></span>地下式</span>
       <span class="leg-item" style="margin-left:auto;">長按地圖可定點查詢｜點擊下方卡片可連動地圖</span>
     </div>
   </section>
@@ -519,6 +633,18 @@
       <button id="occClear" class="occ-btn danger" type="button">清空全部</button>
     </div>
   </section>
+  <!-- COMMON_FAQ_TOP_START -->
+  <details class="faq-box">
+    <summary class="faq-summary">
+      <span>常見操作問題及建議</span>
+      <span class="faq-toggle-hint">點此收合／展開</span>
+    </summary>
+    <ul class="faq-list">
+      <li><strong>街景確認位置</strong>點地圖點位或清單開 Google 街景確認消防栓；若跳出店家照片，關閉查詢點後點地圖道路。</li>
+      <li><strong>佔據紀錄截圖</strong>幕僚可用快取紀錄佔據車輛，地圖顯示後截圖回報。</li>
+    </ul>
+  </details>
+  <!-- COMMON_FAQ_TOP_END -->
 </main>
 
 <footer>
