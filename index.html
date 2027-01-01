@@ -2159,108 +2159,149 @@ async function resolveCoordInput(inputText) {
   document.addEventListener('fullscreenchange',sync);
 })();
 </script>
-<!-- 開場動畫 v1：消防車趕往現場 -->
+<!-- 開場動畫 v2：第一人稱消防車內視角 -->
 <style>
-#hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#f6efdd 0%,#efe3c8 55%,#e7d7b4 100%);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease}
+#hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#f6efdd,#efe3c8 60%,#e7d7b4);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease;display:flex;flex-direction:column}
 #hySplash.hy-out{opacity:0;pointer-events:none}
-#hySplash .hy-glow{position:absolute;top:-18%;width:70vw;height:55vh;border-radius:50%;filter:blur(50px);opacity:.55}
-#hySplash .hy-glow-r{left:-20vw;background:radial-gradient(circle,#e23b2e 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite}
-#hySplash .hy-glow-b{right:-20vw;background:radial-gradient(circle,#2e6fd8 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
-@keyframes hyFlash{0%,49%{opacity:.6}50%,100%{opacity:.12}}
-#hySplash .hy-mtn{position:absolute;left:0;right:0;bottom:24%;width:100%;opacity:.5}
-#hySplash .hy-title{position:absolute;top:5%;right:6%;writing-mode:vertical-rl;font-size:clamp(30px,9vw,52px);letter-spacing:.35em;color:#33302a;font-weight:700;text-shadow:0 1px 0 #fff8}
+#hySplash .hy-head{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:18px 20px 8px}
+#hySplash .hy-title{font-size:clamp(30px,9vw,46px);letter-spacing:.28em;color:#33302a;font-weight:700;line-height:1}
 #hySplash .hy-title span{opacity:0;display:inline-block;animation:hyChar .7s ease forwards}
-@keyframes hyChar{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
-#hySplash .hy-seal{position:absolute;top:calc(5% + clamp(210px,52vw,330px));right:6.5%;width:44px;height:44px;background:#c0392b;color:#f6efdd;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1.15;writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 2px 8px #c0392b55;opacity:0;animation:hySeal .5s ease 2.4s forwards}
+@keyframes hyChar{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+#hySplash .hy-seal{width:42px;height:42px;flex:0 0 auto;background:#c0392b;color:#f6efdd;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1.15;writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 2px 8px #c0392b55;opacity:0;animation:hySeal .5s ease 2.2s forwards}
 @keyframes hySeal{from{opacity:0;transform:scale(1.7) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(-3deg)}}
-#hySplash .hy-sub{position:absolute;top:7%;left:6%;color:#2e6f73;font-size:clamp(13px,3.6vw,17px);letter-spacing:.5em;writing-mode:vertical-rl;opacity:0;animation:hyChar 1s ease .8s forwards}
-#hySplash .hy-scene{position:absolute;left:0;right:0;bottom:21%;width:100%}
-#hySplash .hy-truck{animation:hyBob .45s ease-in-out infinite alternate}
-@keyframes hyBob{from{transform:translateY(0)}to{transform:translateY(2.5px)}}
-#hySplash .hy-wheel{transform-origin:center;transform-box:fill-box;animation:hySpin .55s linear infinite}
-@keyframes hySpin{to{transform:rotate(360deg)}}
-#hySplash .hy-road{stroke-dasharray:46 34;animation:hyRoad .5s linear infinite}
-@keyframes hyRoad{to{stroke-dashoffset:-80}}
-#hySplash .hy-bldg{animation:hyPass 3.2s linear infinite}
-#hySplash .hy-bldg2{animation:hyPass 5.5s linear infinite;opacity:.55}
-@keyframes hyPass{from{transform:translateX(0)}to{transform:translateX(-400px)}}
-#hySplash .hy-speed{stroke:#33302a;stroke-width:3;stroke-linecap:round;opacity:0;animation:hySpeed 1s linear infinite}
-@keyframes hySpeed{0%{transform:translateX(60px);opacity:0}25%{opacity:.45}100%{transform:translateX(-260px);opacity:0}}
+#hySplash .hy-sub{padding:0 22px 10px;color:#2e6f73;font-size:clamp(13px,3.8vw,17px);letter-spacing:.42em;opacity:0;animation:hyChar 1s ease .8s forwards}
+#hySplash .hy-stage{flex:1 1 auto;min-height:0;margin:0 14px;border:2px solid #33302a;border-radius:18px;overflow:hidden;position:relative;background:#bcd6e8;box-shadow:0 8px 28px #33302a33}
+#hySplash .hy-scene{position:absolute;inset:0;width:100%;height:100%}
+#hySplash .hy-glow{position:absolute;top:-25%;width:65%;height:60%;border-radius:50%;filter:blur(46px);pointer-events:none}
+#hySplash .hy-glow-r{left:-18%;background:radial-gradient(circle,#e23b2e 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite}
+#hySplash .hy-glow-b{right:-18%;background:radial-gradient(circle,#2e6fd8 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
+@keyframes hyFlash{0%,49%{opacity:.55}50%,100%{opacity:.1}}
+#hySplash .hy-lane{stroke-dasharray:34 30;animation:hyLane .45s linear infinite}
+@keyframes hyLane{to{stroke-dashoffset:-64}}
+#hySplash .hy-side-l{animation:hySideL 2.6s linear infinite}
+#hySplash .hy-side-r{animation:hySideR 2.6s linear infinite}
+@keyframes hySideL{from{transform:translate(0,0) scale(.55);opacity:.5}to{transform:translate(-190px,150px) scale(1.25);opacity:1}}
+@keyframes hySideR{from{transform:translate(0,0) scale(.55);opacity:.5}to{transform:translate(190px,150px) scale(1.25);opacity:1}}
+#hySplash .hy-dashbob{animation:hyBob .4s ease-in-out infinite alternate}
+@keyframes hyBob{from{transform:translateY(0)}to{transform:translateY(3px)}}
+#hySplash .hy-steer{transform-origin:270px 452px;animation:hySteer 2.8s ease-in-out infinite alternate}
+@keyframes hySteer{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#hySplash .hy-wiper{transform-origin:400px 398px;animation:hyWiper 2.2s ease-in-out infinite alternate}
+@keyframes hyWiper{from{transform:rotate(-38deg)}to{transform:rotate(34deg)}}
 #hySplash .hy-beacon-r{animation:hyFlash .55s steps(1) infinite}
 #hySplash .hy-beacon-b{animation:hyFlash .55s steps(1) infinite reverse}
-#hySplash .hy-card{position:absolute;left:5%;right:5%;bottom:3.5%;background:#fffdf4ee;border:1.5px solid #33302a;border-radius:14px;padding:12px 16px;box-shadow:0 6px 24px #33302a33;opacity:0;animation:hyCard .8s ease 1.2s forwards}
-@keyframes hyCard{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+#hySplash .hy-radio-wave{animation:hyWave 1.6s ease-out infinite;transform-origin:688px 330px}
+@keyframes hyWave{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
+#hySplash .hy-card{flex:0 0 auto;margin:12px 14px 16px;background:#fffdf4ee;border:1.5px solid #33302a;border-radius:14px;padding:12px 16px;box-shadow:0 6px 24px #33302a33;opacity:0;animation:hyCard .8s ease 1s forwards}
+@keyframes hyCard{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 #hySplash .hy-calm{font-size:clamp(16px,4.6vw,21px);color:#33302a;font-weight:700;letter-spacing:.12em;text-align:center}
 #hySplash .hy-steps{display:flex;gap:6px;margin:10px 0 8px}
 #hySplash .hy-step{flex:1;text-align:center;padding:7px 2px;border:1px solid #b8a888;border-radius:9px;color:#8a7c5c;font-size:clamp(12px,3.4vw,15px);letter-spacing:.08em;transition:all .4s}
 #hySplash .hy-step.on{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700;box-shadow:0 3px 10px #c0392b66}
 #hySplash .hy-meta{text-align:center;color:#5b5546;font-size:clamp(12px,3.4vw,14px);letter-spacing:.06em}
 #hySplash .hy-meta b{color:#2e6f73;font-size:1.15em}
-#hySplash .hy-skip{position:absolute;top:14px;left:14px;background:#33302acc;color:#f6efdd;border:none;border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.15em;opacity:0;transition:opacity .4s}
-#hySplash .hy-mark{position:absolute;bottom:8px;right:10px;color:#8a7c5c;font-size:11px;letter-spacing:.1em}
+#hySplash .hy-skip{position:absolute;top:14px;right:14px;background:#33302acc;color:#f6efdd;border:none;border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.15em;opacity:0;transition:opacity .4s;z-index:2}
+#hySplash .hy-mark{position:absolute;bottom:8px;right:12px;color:#8a7c5c;font-size:11px;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){#hySplash *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
-<div id="hySplash" role="img" aria-label="臺南消防栓查詢開場動畫">
-  <div class="hy-glow hy-glow-r"></div><div class="hy-glow hy-glow-b"></div>
-  <svg class="hy-mtn" viewBox="0 0 800 160" preserveAspectRatio="none"><path d="M0 160 L120 60 L230 115 L360 35 L500 105 L620 50 L800 130 L800 160 Z" fill="#5b8c5a"/><path d="M0 160 L180 95 L330 140 L480 80 L650 135 L800 95 L800 160 Z" fill="#2e6f73" opacity=".7"/></svg>
+<div id="hySplash" role="img" aria-label="臺南消防栓查詢開場動畫，第一人稱坐在消防車內趕往現場">
+  <div class="hy-head">
+    <div class="hy-title"><span style="animation-delay:.2s">臺</span><span style="animation-delay:.55s">南</span><span style="animation-delay:.9s">消</span><span style="animation-delay:1.25s">防</span><span style="animation-delay:1.6s">栓</span></div>
+    <div class="hy-seal">消防</div>
+  </div>
   <div class="hy-sub">水源到位・指揮冷靜</div>
-  <div class="hy-title"><span style="animation-delay:.2s">臺</span><span style="animation-delay:.55s">南</span><span style="animation-delay:.9s">消</span><span style="animation-delay:1.25s">防</span><span style="animation-delay:1.6s">栓</span></div>
-  <div class="hy-seal">消防</div>
-  <svg class="hy-scene" viewBox="0 0 800 340">
-    <g class="hy-bldg2" fill="#2e6f73">
-      <rect x="40" y="70" width="70" height="180"/><rect x="200" y="40" width="90" height="210"/><rect x="440" y="70" width="70" height="180"/><rect x="600" y="40" width="90" height="210"/><rect x="840" y="70" width="70" height="180"/><rect x="1000" y="40" width="90" height="210"/>
-    </g>
-    <g class="hy-bldg" fill="#33302a" opacity=".8">
-      <rect x="120" y="130" width="56" height="120"/><rect x="300" y="110" width="64" height="140"/><rect x="520" y="130" width="56" height="120"/><rect x="700" y="110" width="64" height="140"/><rect x="920" y="130" width="56" height="120"/><rect x="1100" y="110" width="64" height="140"/>
-    </g>
-    <g stroke="#f6efdd" stroke-width="3" opacity=".8">
-      <path class="hy-speed" d="M760 150 H660"/><path class="hy-speed" style="animation-delay:.3s" d="M780 190 H650"/><path class="hy-speed" style="animation-delay:.6s" d="M750 230 H670"/>
-    </g>
-    <g class="hy-truck">
-      <!-- 車身 -->
-      <rect x="150" y="150" width="330" height="105" rx="10" fill="#c0392b"/>
-      <rect x="150" y="150" width="330" height="26" rx="10" fill="#a93226"/>
-      <rect x="150" y="205" width="330" height="14" fill="#f1c40f"/>
-      <rect x="168" y="185" width="86" height="58" rx="5" fill="#922b21"/><rect x="264" y="185" width="86" height="58" rx="5" fill="#922b21"/><rect x="360" y="185" width="86" height="58" rx="5" fill="#922b21"/>
-      <g stroke="#f6efdd" stroke-width="2" opacity=".55"><path d="M168 200h86M168 215h86M168 230h86M264 200h86M264 215h86M264 230h86M360 200h86M360 215h86M360 230h86"/></g>
-      <text x="315" y="170" text-anchor="middle" font-size="21" fill="#f6efdd" font-weight="bold" letter-spacing="6">臺南消防</text>
-      <!-- 雲梯 -->
-      <g stroke="#d5d8dc" stroke-width="6"><path d="M175 142 L455 118"/><path d="M175 130 L455 106"/></g>
-      <g stroke="#aab7b8" stroke-width="4"><path d="M215 138 l-2-12M265 134 l-2-12M315 129 l-2-12M365 125 l-2-12M415 121 l-2-12"/></g>
-      <!-- 駕駛艙 -->
-      <path d="M480 255 L480 150 Q480 138 494 138 L565 138 Q580 138 592 152 L632 198 Q645 212 645 228 L645 255 Z" fill="#c0392b"/>
-      <path d="M492 150 L560 150 Q570 150 579 160 L606 192 L492 192 Z" fill="#aed6f1"/>
-      <path d="M492 150 L560 150 Q570 150 579 160 L606 192 L492 192 Z" fill="#2e6f73" opacity=".25"/>
-      <line x1="548" y1="150" x2="548" y2="192" stroke="#922b21" stroke-width="6"/>
-      <!-- 車內消防人員：駕駛 -->
-      <g>
-        <circle cx="575" cy="176" r="11" fill="#f0c297"/>
-        <path d="M562 172 a13 13 0 0 1 26 0 l4 3 h-34 Z" fill="#f1c40f"/>
-        <path d="M560 192 q15-10 30 0 l2 14 h-34 Z" fill="#33302a"/>
-        <circle cx="592" cy="196" r="10" fill="none" stroke="#33302a" stroke-width="4"/>
+  <div class="hy-stage">
+    <div class="hy-glow hy-glow-r"></div><div class="hy-glow hy-glow-b"></div>
+    <svg class="hy-scene" viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice">
+      <!-- 擋風玻璃外：天空與遠山 -->
+      <rect x="0" y="0" width="800" height="540" fill="#bcd6e8"/>
+      <path d="M0 235 L130 150 L250 205 L400 120 L550 200 L670 145 L800 215 L800 260 L0 260 Z" fill="#5b8c5a" opacity=".75"/>
+      <path d="M0 255 L180 195 L360 240 L540 190 L800 245 L800 275 L0 275 Z" fill="#2e6f73" opacity=".8"/>
+      <!-- 道路透視迎面而來 -->
+      <polygon points="330,262 470,262 800,540 0,540" fill="#3a3a3a"/>
+      <polygon points="330,262 345,262 120,540 0,540" fill="#f6efdd" opacity=".85"/>
+      <polygon points="455,262 470,262 800,540 680,540" fill="#f6efdd" opacity=".85"/>
+      <line class="hy-lane" x1="400" y1="268" x2="400" y2="540" stroke="#f1c40f" stroke-width="10"/>
+      <line class="hy-lane" x1="368" y1="268" x2="235" y2="540" stroke="#f6efdd" stroke-width="7" opacity=".8"/>
+      <line class="hy-lane" x1="432" y1="268" x2="565" y2="540" stroke="#f6efdd" stroke-width="7" opacity=".8"/>
+      <!-- 兩側街景向外流動 -->
+      <g class="hy-side-l" fill="#33302a">
+        <rect x="255" y="180" width="52" height="95"/><rect x="215" y="205" width="38" height="70" fill="#2e6f73"/>
+        <g fill="#f9e79f"><rect x="266" y="196" width="10" height="12"/><rect x="284" y="196" width="10" height="12"/><rect x="266" y="218" width="10" height="12"/><rect x="284" y="218" width="10" height="12"/></g>
       </g>
-      <!-- 車內消防人員：帶隊官持無線電 -->
-      <g>
-        <circle cx="520" cy="176" r="11" fill="#e8b088"/>
-        <path d="M507 172 a13 13 0 0 1 26 0 l4 3 h-34 Z" fill="#f1c40f"/>
-        <path d="M505 192 q15-10 30 0 l2 14 h-34 Z" fill="#33302a"/>
-        <rect x="531" y="180" width="6" height="13" rx="2" fill="#222"/>
-        <line x1="534" y1="180" x2="534" y2="168" stroke="#222" stroke-width="2.5"/>
+      <g class="hy-side-l" style="animation-delay:1.3s" fill="#33302a">
+        <rect x="255" y="180" width="52" height="95"/><rect x="215" y="205" width="38" height="70" fill="#2e6f73"/>
+        <g fill="#f9e79f"><rect x="266" y="196" width="10" height="12"/><rect x="284" y="196" width="10" height="12"/><rect x="266" y="218" width="10" height="12"/></g>
       </g>
-      <!-- 警示燈 -->
-      <rect x="500" y="124" width="72" height="13" rx="6" fill="#33302a"/>
-      <rect class="hy-beacon-r" x="504" y="126" width="30" height="9" rx="4" fill="#ff3b30"/>
-      <rect class="hy-beacon-b" x="538" y="126" width="30" height="9" rx="4" fill="#2e6fd8"/>
-      <rect x="632" y="222" width="14" height="16" rx="3" fill="#f9e79f"/>
-      <rect x="150" y="238" width="495" height="17" fill="#922b21"/>
-      <!-- 輪子 -->
-      <g class="hy-wheel"><circle cx="245" cy="262" r="34" fill="#222"/><circle cx="245" cy="262" r="17" fill="#d5d8dc"/><g stroke="#7f8c8d" stroke-width="5"><path d="M245 245v34M228 262h34M233 250l24 24M257 250l-24 24"/></g></g>
-      <g class="hy-wheel"><circle cx="555" cy="262" r="34" fill="#222"/><circle cx="555" cy="262" r="17" fill="#d5d8dc"/><g stroke="#7f8c8d" stroke-width="5"><path d="M555 245v34M538 262h34M543 250l24 24M567 250l-24 24"/></g></g>
-    </g>
-    <g transform="translate(688,238)"><rect x="-7" y="18" width="14" height="38" rx="4" fill="#c0392b"/><path d="M-10 20 a10 12 0 0 1 20 0 Z" fill="#a93226"/><rect x="-16" y="30" width="32" height="9" rx="4" fill="#922b21"/><circle cx="0" cy="34" r="4" fill="#f1c40f"/></g>
-    <rect x="0" y="294" width="800" height="46" fill="#33302a"/>
-    <line class="hy-road" x1="0" y1="316" x2="800" y2="316" stroke="#f6efdd" stroke-width="7"/>
-  </svg>
+      <g class="hy-side-r" fill="#33302a">
+        <rect x="493" y="180" width="52" height="95"/><rect x="547" y="205" width="38" height="70" fill="#2e6f73"/>
+        <g fill="#f9e79f"><rect x="504" y="196" width="10" height="12"/><rect x="522" y="196" width="10" height="12"/><rect x="504" y="218" width="10" height="12"/><rect x="522" y="218" width="10" height="12"/></g>
+      </g>
+      <g class="hy-side-r" style="animation-delay:1.3s" fill="#33302a">
+        <rect x="493" y="180" width="52" height="95"/><rect x="547" y="205" width="38" height="70" fill="#2e6f73"/>
+        <g fill="#f9e79f"><rect x="504" y="196" width="10" height="12"/><rect x="522" y="196" width="10" height="12"/><rect x="504" y="218" width="10" height="12"/></g>
+      </g>
+      <!-- 路邊消防栓迎面掠過 -->
+      <g class="hy-side-r" style="animation-delay:.65s"><g transform="translate(520,268)"><rect x="-5" y="10" width="10" height="26" rx="3" fill="#c0392b"/><path d="M-8 12 a8 9 0 0 1 16 0 Z" fill="#a93226"/><rect x="-12" y="20" width="24" height="7" rx="3" fill="#922b21"/></g></g>
+      <!-- 車內框架：A柱與車頂 -->
+      <path d="M0 0 H800 V58 Q400 18 0 58 Z" fill="#2b2b2b"/>
+      <path d="M0 0 L92 0 L34 540 L0 540 Z" fill="#2b2b2b"/>
+      <path d="M800 0 L708 0 L766 540 L800 540 Z" fill="#2b2b2b"/>
+      <!-- 後照鏡與警示燈反射 -->
+      <g>
+        <rect x="330" y="34" width="140" height="52" rx="12" fill="#222"/>
+        <rect x="338" y="41" width="124" height="38" rx="8" fill="#9fc3d9"/>
+        <rect class="hy-beacon-r" x="346" y="47" width="52" height="26" rx="6" fill="#ff3b30"/>
+        <rect class="hy-beacon-b" x="402" y="47" width="52" height="26" rx="6" fill="#2e6fd8"/>
+        <rect x="392" y="18" width="16" height="20" fill="#222"/>
+      </g>
+      <!-- 側後照鏡 -->
+      <g><rect x="52" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="59" y="157" width="44" height="70" rx="7" fill="#9fc3d9"/><rect class="hy-beacon-r" x="63" y="163" width="36" height="20" rx="5" fill="#ff3b30"/></g>
+      <g><rect x="690" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="697" y="157" width="44" height="70" rx="7" fill="#9fc3d9"/><rect class="hy-beacon-b" x="701" y="163" width="36" height="20" rx="5" fill="#2e6fd8"/></g>
+      <!-- 雨刷 -->
+      <g class="hy-wiper"><rect x="396" y="258" width="8" height="140" rx="4" fill="#222" opacity=".85"/></g>
+      <!-- 儀表板 -->
+      <g class="hy-dashbob">
+        <path d="M0 540 L0 438 Q400 392 800 438 L800 540 Z" fill="#2b2b2b"/>
+        <path d="M0 448 Q400 402 800 448 L800 462 Q400 416 0 462 Z" fill="#c0392b"/>
+        <!-- 儀表 -->
+        <circle cx="205" cy="472" r="34" fill="#161616" stroke="#555" stroke-width="3"/>
+        <path d="M205 472 L228 452" stroke="#ff3b30" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="205" cy="472" r="5" fill="#ddd"/>
+        <circle cx="335" cy="472" r="34" fill="#161616" stroke="#555" stroke-width="3"/>
+        <path d="M335 472 L318 450" stroke="#f1c40f" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="335" cy="472" r="5" fill="#ddd"/>
+        <rect x="420" y="448" width="120" height="52" rx="8" fill="#12262e"/>
+        <text x="480" y="472" text-anchor="middle" font-size="19" fill="#7fd4ff" font-weight="bold">水源查詢</text>
+        <text x="480" y="492" text-anchor="middle" font-size="14" fill="#bfe9ff">500m 就近顯示</text>
+        <g><rect class="hy-beacon-r" x="575" y="452" width="34" height="14" rx="4" fill="#ff3b30"/><rect class="hy-beacon-b" x="615" y="452" width="34" height="14" rx="4" fill="#2e6fd8"/></g>
+        <!-- 方向盤與駕駛雙手 -->
+        <g class="hy-steer">
+          <circle cx="270" cy="452" r="82" fill="none" stroke="#161616" stroke-width="17"/>
+          <path d="M270 452 L196 428 M270 452 L344 428 M270 452 L270 528" stroke="#161616" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="270" cy="452" r="24" fill="#333" stroke="#555" stroke-width="3"/>
+          <text x="270" y="459" text-anchor="middle" font-size="15" fill="#f6efdd" font-weight="bold">消防</text>
+          <circle cx="198" cy="430" r="17" fill="#f0c297"/>
+          <circle cx="342" cy="430" r="17" fill="#f0c297"/>
+          <path d="M182 444 q16-8 32 0 l4 20 h-40 Z" fill="#33302a"/>
+          <path d="M326 444 q16-8 32 0 l4 20 h-40 Z" fill="#33302a"/>
+        </g>
+      </g>
+      <!-- 副駕帶隊官側影持無線電 -->
+      <g>
+        <path d="M800 540 L800 430 Q760 392 706 398 Q650 404 638 452 L632 540 Z" fill="#33302a"/>
+        <circle cx="712" cy="352" r="42" fill="#e8b088"/>
+        <path d="M664 344 a48 42 0 0 1 96 0 l16 12 h-128 Z" fill="#f1c40f"/>
+        <rect x="664" y="352" width="96" height="9" fill="#d4ac0d"/>
+        <path d="M676 398 q36-16 72 0 l8 34 h-88 Z" fill="#222"/>
+        <rect x="672" y="318" width="17" height="38" rx="5" fill="#161616" transform="rotate(-14 680 337)"/>
+        <line x1="666" y1="320" x2="652" y2="282" stroke="#161616" stroke-width="5" stroke-linecap="round"/>
+        <circle class="hy-radio-wave" cx="688" cy="330" r="26" fill="none" stroke="#2e6f73" stroke-width="4"/>
+        <path d="M640 470 q-34 6-52-16" stroke="#33302a" stroke-width="24" fill="none" stroke-linecap="round"/>
+        <circle cx="586" cy="450" r="15" fill="#e8b088"/>
+      </g>
+    </svg>
+  </div>
   <div class="hy-card">
     <div class="hy-calm" id="hyCalm">冷靜確認，迅速到位</div>
     <div class="hy-steps">
@@ -2269,7 +2310,7 @@ async function resolveCoordInput(inputText) {
     <div class="hy-meta">全市 <b>15,260</b> 支消防栓・37區・資料日期 2026/12/10</div>
   </div>
   <button class="hy-skip" id="hySkip">跳過 ›</button>
-  <div class="hy-mark">新版開場</div>
+  <div class="hy-mark">新版開場 v2</div>
 </div>
 <script>
 (function(){
