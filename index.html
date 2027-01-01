@@ -2293,7 +2293,7 @@ async function resolveCoordInput(inputText) {
   document.addEventListener('fullscreenchange',sync);
 })();
 </script>
-<!-- 開場動畫 v2：第一人稱消防車內視角 -->
+<!-- 開場動畫 v3：第一人稱車內視角・背景流動・前方著火房屋 -->
 <style>
 #hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#efe7d3,#e6dbc2 60%,#dccdaa);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease;display:flex;flex-direction:column}
 #hySplash.hy-out{opacity:0;pointer-events:none}
@@ -2312,10 +2312,10 @@ async function resolveCoordInput(inputText) {
 #hySplash .hy-glow-b{right:-18%;background:radial-gradient(circle,rgba(92,125,168,.5) 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
 @keyframes hyFlash{0%,49%{opacity:.2}50%,100%{opacity:.05}}
 @keyframes hyBeacon{0%,49%{opacity:.72}50%,100%{opacity:.28}}
-#hySplash .hy-lane{stroke-dasharray:34 30;animation:hyLane .45s linear infinite}
+#hySplash .hy-lane{stroke-dasharray:34 30;animation:hyLane .26s linear infinite}
 @keyframes hyLane{to{stroke-dashoffset:-64}}
-#hySplash .hy-side-l{animation:hySideL 2.6s linear infinite}
-#hySplash .hy-side-r{animation:hySideR 2.6s linear infinite}
+#hySplash .hy-side-l{animation:hySideL 1.7s linear infinite}
+#hySplash .hy-side-r{animation:hySideR 1.7s linear infinite}
 @keyframes hySideL{from{transform:translate(0,0) scale(.55);opacity:.5}to{transform:translate(-190px,150px) scale(1.25);opacity:1}}
 @keyframes hySideR{from{transform:translate(0,0) scale(.55);opacity:.5}to{transform:translate(190px,150px) scale(1.25);opacity:1}}
 #hySplash .hy-dashbob{animation:hyBob .4s ease-in-out infinite alternate}
@@ -2338,6 +2338,24 @@ async function resolveCoordInput(inputText) {
 #hySplash .hy-meta b{color:#2e6f73;font-size:1.15em}
 #hySplash .hy-skip{position:absolute;top:14px;right:14px;background:#33302acc;color:#f6efdd;border:none;border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.15em;opacity:0;transition:opacity .4s;z-index:2}
 #hySplash .hy-mark{position:absolute;bottom:8px;right:12px;color:#8a7c5c;font-size:11px;letter-spacing:.1em}
+
+#hySplash .hy-firehouse{transform-origin:400px 264px;animation:hyApproach 9.2s ease-in forwards}
+@keyframes hyApproach{from{transform:scale(.42) translateY(26px)}to{transform:scale(1.18) translateY(0)}}
+#hySplash .hy-flame{transform-origin:center bottom;animation:hyFlame .32s ease-in-out infinite alternate}
+#hySplash .hy-flame2{animation-duration:.24s;animation-delay:.1s}
+#hySplash .hy-flame3{animation-duration:.4s;animation-delay:.18s}
+@keyframes hyFlame{from{transform:scaleY(.82) skewX(-4deg)}to{transform:scaleY(1.18) skewX(5deg)}}
+#hySplash .hy-smoke{animation:hySmoke 2.6s ease-out infinite}
+#hySplash .hy-smoke2{animation-delay:.85s}#hySplash .hy-smoke3{animation-delay:1.7s}
+@keyframes hySmoke{from{opacity:.75;transform:translate(0,0) scale(.55)}to{opacity:0;transform:translate(34px,-120px) scale(1.7)}}
+#hySplash .hy-fireglow{animation:hyFireGlow .8s ease-in-out infinite alternate}
+@keyframes hyFireGlow{from{opacity:.35}to{opacity:.65}}
+#hySplash .hy-lamp-l{animation:hySideL 1.15s linear infinite}
+#hySplash .hy-lamp-r{animation:hySideR 1.15s linear infinite}
+#hySplash .hy-speed{stroke-dasharray:70 260;animation:hySpeed .5s linear infinite;opacity:.55}
+@keyframes hySpeed{to{stroke-dashoffset:-330}}
+#hySplash .hy-scene{animation:hyVibe .18s ease-in-out infinite alternate}
+@keyframes hyVibe{from{transform:translateY(0)}to{transform:translateY(2px)}}
 @media (prefers-reduced-motion:reduce){#hySplash *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 <div id="hySplash" role="img" aria-label="臺南消防栓查詢開場動畫，第一人稱坐在消防車內趕往現場">
@@ -2353,6 +2371,27 @@ async function resolveCoordInput(inputText) {
       <rect x="0" y="0" width="800" height="540" fill="#bcd6e8"/>
       <path d="M0 235 L130 150 L250 205 L400 120 L550 200 L670 145 L800 215 L800 260 L0 260 Z" fill="#5b8c5a" opacity=".75"/>
       <path d="M0 255 L180 195 L360 240 L540 190 L800 245 L800 275 L0 275 Z" fill="#2e6f73" opacity=".8"/>
+      <!-- 前方遠方著火房屋，隨接近放大 -->
+      <g class="hy-firehouse">
+        <ellipse class="hy-fireglow" cx="400" cy="196" rx="118" ry="86" fill="#e67e22"/>
+        <g fill="#4a4a4a"><circle class="hy-smoke" cx="382" cy="128" r="22"/><circle class="hy-smoke hy-smoke2" cx="406" cy="120" r="26"/><circle class="hy-smoke hy-smoke3" cx="428" cy="132" r="20"/></g>
+        <rect x="338" y="196" width="124" height="68" fill="#6e4a35"/>
+        <polygon points="326,198 400,146 474,198" fill="#3d2b23"/>
+        <g fill="#f39c12"><rect x="354" y="216" width="24" height="30"/><rect x="392" y="216" width="24" height="30"/><rect x="428" y="216" width="20" height="30"/></g>
+        <g>
+          <path class="hy-flame" d="M366 214 q-16-34 4-58 q4 18 14 24 q12-20 6-40 q26 26 18 52 q-6 22-22 24 q-14 1-20-2Z" fill="#e74c3c"/>
+          <path class="hy-flame hy-flame2" d="M404 212 q-14-30 4-52 q4 16 13 21 q10-18 5-36 q24 24 16 47 q-6 20-20 22 q-12 1-18-2Z" fill="#f39c12"/>
+          <path class="hy-flame hy-flame3" d="M436 214 q-11-24 3-42 q3 13 10 17 q8-14 4-29 q19 19 13 38 q-5 16-16 18 q-9 1-14-2Z" fill="#f1c40f"/>
+          <path class="hy-flame hy-flame2" d="M386 166 q-10-24 3-42 q3 13 10 17 q8-14 4-29 q18 18 12 36 q-4 15-15 17 q-9 1-14 1Z" fill="#e67e22"/>
+        </g>
+      </g>
+      <!-- 路燈與招牌快速掠過 -->
+      <g class="hy-lamp-l"><g transform="translate(292,238)"><rect x="-3" y="-72" width="6" height="78" fill="#33302a"/><path d="M0-72 q28-8 42 4" stroke="#33302a" stroke-width="6" fill="none"/><circle cx="46" cy="-66" r="8" fill="#f9e79f"/></g></g>
+      <g class="hy-lamp-l" style="animation-delay:.57s"><g transform="translate(292,238)"><rect x="-3" y="-72" width="6" height="78" fill="#33302a"/><path d="M0-72 q28-8 42 4" stroke="#33302a" stroke-width="6" fill="none"/><circle cx="46" cy="-66" r="8" fill="#f9e79f"/></g><rect x="-46" y="-52" width="34" height="46" rx="4" fill="#2e6f73"/><text x="-29" y="-24" text-anchor="middle" font-size="17" fill="#f6efdd" font-weight="bold">水</text></g>
+      <g class="hy-lamp-r"><g transform="translate(508,238)"><rect x="-3" y="-72" width="6" height="78" fill="#33302a"/><path d="M0-72 q-28-8-42 4" stroke="#33302a" stroke-width="6" fill="none"/><circle cx="-46" cy="-66" r="8" fill="#f9e79f"/></g></g>
+      <g class="hy-lamp-r" style="animation-delay:.57s"><g transform="translate(508,238)"><rect x="-3" y="-72" width="6" height="78" fill="#33302a"/><path d="M0-72 q-28-8-42 4" stroke="#33302a" stroke-width="6" fill="none"/><circle cx="-46" cy="-66" r="8" fill="#f9e79f"/></g><rect x="12" y="-52" width="34" height="46" rx="4" fill="#c0392b"/><text x="29" y="-24" text-anchor="middle" font-size="17" fill="#f6efdd" font-weight="bold">栓</text></g>
+      <!-- 速度線 -->
+      <g stroke="#f6efdd" stroke-width="5" stroke-linecap="round"><line class="hy-speed" x1="120" y1="300" x2="300" y2="282"/><line class="hy-speed" x1="680" y1="300" x2="500" y2="282" style="animation-delay:.25s"/><line class="hy-speed" x1="90" y1="380" x2="280" y2="350" style="animation-delay:.12s"/><line class="hy-speed" x1="710" y1="380" x2="520" y2="350" style="animation-delay:.37s"/></g>
       <!-- 道路透視迎面而來 -->
       <polygon points="330,262 470,262 800,540 0,540" fill="#3a3a3a"/>
       <polygon points="330,262 345,262 120,540 0,540" fill="#f6efdd" opacity=".85"/>
@@ -2365,7 +2404,7 @@ async function resolveCoordInput(inputText) {
         <rect x="255" y="180" width="52" height="95"/><rect x="215" y="205" width="38" height="70" fill="#2e6f73"/>
         <g fill="#f9e79f"><rect x="266" y="196" width="10" height="12"/><rect x="284" y="196" width="10" height="12"/><rect x="266" y="218" width="10" height="12"/><rect x="284" y="218" width="10" height="12"/></g>
       </g>
-      <g class="hy-side-l" style="animation-delay:1.3s" fill="#33302a">
+      <g class="hy-side-l" style="animation-delay:.85s" fill="#33302a">
         <rect x="255" y="180" width="52" height="95"/><rect x="215" y="205" width="38" height="70" fill="#2e6f73"/>
         <g fill="#f9e79f"><rect x="266" y="196" width="10" height="12"/><rect x="284" y="196" width="10" height="12"/><rect x="266" y="218" width="10" height="12"/></g>
       </g>
@@ -2373,12 +2412,12 @@ async function resolveCoordInput(inputText) {
         <rect x="493" y="180" width="52" height="95"/><rect x="547" y="205" width="38" height="70" fill="#2e6f73"/>
         <g fill="#f9e79f"><rect x="504" y="196" width="10" height="12"/><rect x="522" y="196" width="10" height="12"/><rect x="504" y="218" width="10" height="12"/><rect x="522" y="218" width="10" height="12"/></g>
       </g>
-      <g class="hy-side-r" style="animation-delay:1.3s" fill="#33302a">
+      <g class="hy-side-r" style="animation-delay:.85s" fill="#33302a">
         <rect x="493" y="180" width="52" height="95"/><rect x="547" y="205" width="38" height="70" fill="#2e6f73"/>
         <g fill="#f9e79f"><rect x="504" y="196" width="10" height="12"/><rect x="522" y="196" width="10" height="12"/><rect x="504" y="218" width="10" height="12"/></g>
       </g>
       <!-- 路邊消防栓迎面掠過 -->
-      <g class="hy-side-r" style="animation-delay:.65s"><g transform="translate(520,268)"><rect x="-5" y="10" width="10" height="26" rx="3" fill="#c0392b"/><path d="M-8 12 a8 9 0 0 1 16 0 Z" fill="#a93226"/><rect x="-12" y="20" width="24" height="7" rx="3" fill="#922b21"/></g></g>
+      <g class="hy-side-r" style="animation-delay:.42s"><g transform="translate(520,268)"><rect x="-5" y="10" width="10" height="26" rx="3" fill="#c0392b"/><path d="M-8 12 a8 9 0 0 1 16 0 Z" fill="#a93226"/><rect x="-12" y="20" width="24" height="7" rx="3" fill="#922b21"/></g></g>
       <!-- 車內框架：A柱與車頂 -->
       <path d="M0 0 H800 V58 Q400 18 0 58 Z" fill="#2b2b2b"/>
       <path d="M0 0 L92 0 L34 540 L0 540 Z" fill="#2b2b2b"/>
@@ -2446,7 +2485,7 @@ async function resolveCoordInput(inputText) {
     <div class="hy-meta">全市 <b>15,260</b> 支消防栓・37區・資料日期 2026/12/10</div>
   </div>
   <button class="hy-skip" id="hySkip">跳過 ›</button>
-  <div class="hy-mark">新版開場 v2</div>
+  <div class="hy-mark">新版開場 v3</div>
 </div>
 <script>
 (function(){
