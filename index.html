@@ -2130,5 +2130,130 @@ async function resolveCoordInput(inputText) {
   document.addEventListener('fullscreenchange',sync);
 })();
 </script>
+<!-- 開場動畫 v1：消防車趕往現場 -->
+<style>
+#hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#f6efdd 0%,#efe3c8 55%,#e7d7b4 100%);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease}
+#hySplash.hy-out{opacity:0;pointer-events:none}
+#hySplash .hy-glow{position:absolute;top:-18%;width:70vw;height:55vh;border-radius:50%;filter:blur(50px);opacity:.55}
+#hySplash .hy-glow-r{left:-20vw;background:radial-gradient(circle,#e23b2e 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite}
+#hySplash .hy-glow-b{right:-20vw;background:radial-gradient(circle,#2e6fd8 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
+@keyframes hyFlash{0%,49%{opacity:.6}50%,100%{opacity:.12}}
+#hySplash .hy-mtn{position:absolute;left:0;right:0;bottom:24%;width:100%;opacity:.5}
+#hySplash .hy-title{position:absolute;top:5%;right:6%;writing-mode:vertical-rl;font-size:clamp(30px,9vw,52px);letter-spacing:.35em;color:#33302a;font-weight:700;text-shadow:0 1px 0 #fff8}
+#hySplash .hy-title span{opacity:0;display:inline-block;animation:hyChar .7s ease forwards}
+@keyframes hyChar{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+#hySplash .hy-seal{position:absolute;top:calc(5% + clamp(210px,52vw,330px));right:6.5%;width:44px;height:44px;background:#c0392b;color:#f6efdd;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1.15;writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 2px 8px #c0392b55;opacity:0;animation:hySeal .5s ease 2.4s forwards}
+@keyframes hySeal{from{opacity:0;transform:scale(1.7) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(-3deg)}}
+#hySplash .hy-sub{position:absolute;top:7%;left:6%;color:#2e6f73;font-size:clamp(13px,3.6vw,17px);letter-spacing:.5em;writing-mode:vertical-rl;opacity:0;animation:hyChar 1s ease .8s forwards}
+#hySplash .hy-scene{position:absolute;left:0;right:0;bottom:21%;width:100%}
+#hySplash .hy-truck{animation:hyBob .45s ease-in-out infinite alternate}
+@keyframes hyBob{from{transform:translateY(0)}to{transform:translateY(2.5px)}}
+#hySplash .hy-wheel{transform-origin:center;transform-box:fill-box;animation:hySpin .55s linear infinite}
+@keyframes hySpin{to{transform:rotate(360deg)}}
+#hySplash .hy-road{stroke-dasharray:46 34;animation:hyRoad .5s linear infinite}
+@keyframes hyRoad{to{stroke-dashoffset:-80}}
+#hySplash .hy-bldg{animation:hyPass 3.2s linear infinite}
+#hySplash .hy-bldg2{animation:hyPass 5.5s linear infinite;opacity:.55}
+@keyframes hyPass{from{transform:translateX(0)}to{transform:translateX(-400px)}}
+#hySplash .hy-speed{stroke:#33302a;stroke-width:3;stroke-linecap:round;opacity:0;animation:hySpeed 1s linear infinite}
+@keyframes hySpeed{0%{transform:translateX(60px);opacity:0}25%{opacity:.45}100%{transform:translateX(-260px);opacity:0}}
+#hySplash .hy-beacon-r{animation:hyFlash .55s steps(1) infinite}
+#hySplash .hy-beacon-b{animation:hyFlash .55s steps(1) infinite reverse}
+#hySplash .hy-card{position:absolute;left:5%;right:5%;bottom:3.5%;background:#fffdf4ee;border:1.5px solid #33302a;border-radius:14px;padding:12px 16px;box-shadow:0 6px 24px #33302a33;opacity:0;animation:hyCard .8s ease 1.2s forwards}
+@keyframes hyCard{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+#hySplash .hy-calm{font-size:clamp(16px,4.6vw,21px);color:#33302a;font-weight:700;letter-spacing:.12em;text-align:center}
+#hySplash .hy-steps{display:flex;gap:6px;margin:10px 0 8px}
+#hySplash .hy-step{flex:1;text-align:center;padding:7px 2px;border:1px solid #b8a888;border-radius:9px;color:#8a7c5c;font-size:clamp(12px,3.4vw,15px);letter-spacing:.08em;transition:all .4s}
+#hySplash .hy-step.on{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700;box-shadow:0 3px 10px #c0392b66}
+#hySplash .hy-meta{text-align:center;color:#5b5546;font-size:clamp(12px,3.4vw,14px);letter-spacing:.06em}
+#hySplash .hy-meta b{color:#2e6f73;font-size:1.15em}
+#hySplash .hy-skip{position:absolute;top:14px;left:14px;background:#33302acc;color:#f6efdd;border:none;border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.15em;opacity:0;transition:opacity .4s}
+#hySplash .hy-mark{position:absolute;bottom:8px;right:10px;color:#8a7c5c;font-size:11px;letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){#hySplash *{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+<div id="hySplash" role="img" aria-label="臺南消防栓查詢開場動畫">
+  <div class="hy-glow hy-glow-r"></div><div class="hy-glow hy-glow-b"></div>
+  <svg class="hy-mtn" viewBox="0 0 800 160" preserveAspectRatio="none"><path d="M0 160 L120 60 L230 115 L360 35 L500 105 L620 50 L800 130 L800 160 Z" fill="#5b8c5a"/><path d="M0 160 L180 95 L330 140 L480 80 L650 135 L800 95 L800 160 Z" fill="#2e6f73" opacity=".7"/></svg>
+  <div class="hy-sub">水源到位・指揮冷靜</div>
+  <div class="hy-title"><span style="animation-delay:.2s">臺</span><span style="animation-delay:.55s">南</span><span style="animation-delay:.9s">消</span><span style="animation-delay:1.25s">防</span><span style="animation-delay:1.6s">栓</span></div>
+  <div class="hy-seal">消防</div>
+  <svg class="hy-scene" viewBox="0 0 800 340">
+    <g class="hy-bldg2" fill="#2e6f73">
+      <rect x="40" y="70" width="70" height="180"/><rect x="200" y="40" width="90" height="210"/><rect x="440" y="70" width="70" height="180"/><rect x="600" y="40" width="90" height="210"/><rect x="840" y="70" width="70" height="180"/><rect x="1000" y="40" width="90" height="210"/>
+    </g>
+    <g class="hy-bldg" fill="#33302a" opacity=".8">
+      <rect x="120" y="130" width="56" height="120"/><rect x="300" y="110" width="64" height="140"/><rect x="520" y="130" width="56" height="120"/><rect x="700" y="110" width="64" height="140"/><rect x="920" y="130" width="56" height="120"/><rect x="1100" y="110" width="64" height="140"/>
+    </g>
+    <g stroke="#f6efdd" stroke-width="3" opacity=".8">
+      <path class="hy-speed" d="M760 150 H660"/><path class="hy-speed" style="animation-delay:.3s" d="M780 190 H650"/><path class="hy-speed" style="animation-delay:.6s" d="M750 230 H670"/>
+    </g>
+    <g class="hy-truck">
+      <!-- 車身 -->
+      <rect x="150" y="150" width="330" height="105" rx="10" fill="#c0392b"/>
+      <rect x="150" y="150" width="330" height="26" rx="10" fill="#a93226"/>
+      <rect x="150" y="205" width="330" height="14" fill="#f1c40f"/>
+      <rect x="168" y="185" width="86" height="58" rx="5" fill="#922b21"/><rect x="264" y="185" width="86" height="58" rx="5" fill="#922b21"/><rect x="360" y="185" width="86" height="58" rx="5" fill="#922b21"/>
+      <g stroke="#f6efdd" stroke-width="2" opacity=".55"><path d="M168 200h86M168 215h86M168 230h86M264 200h86M264 215h86M264 230h86M360 200h86M360 215h86M360 230h86"/></g>
+      <text x="315" y="170" text-anchor="middle" font-size="21" fill="#f6efdd" font-weight="bold" letter-spacing="6">臺南消防</text>
+      <!-- 雲梯 -->
+      <g stroke="#d5d8dc" stroke-width="6"><path d="M175 142 L455 118"/><path d="M175 130 L455 106"/></g>
+      <g stroke="#aab7b8" stroke-width="4"><path d="M215 138 l-2-12M265 134 l-2-12M315 129 l-2-12M365 125 l-2-12M415 121 l-2-12"/></g>
+      <!-- 駕駛艙 -->
+      <path d="M480 255 L480 150 Q480 138 494 138 L565 138 Q580 138 592 152 L632 198 Q645 212 645 228 L645 255 Z" fill="#c0392b"/>
+      <path d="M492 150 L560 150 Q570 150 579 160 L606 192 L492 192 Z" fill="#aed6f1"/>
+      <path d="M492 150 L560 150 Q570 150 579 160 L606 192 L492 192 Z" fill="#2e6f73" opacity=".25"/>
+      <line x1="548" y1="150" x2="548" y2="192" stroke="#922b21" stroke-width="6"/>
+      <!-- 車內消防人員：駕駛 -->
+      <g>
+        <circle cx="575" cy="176" r="11" fill="#f0c297"/>
+        <path d="M562 172 a13 13 0 0 1 26 0 l4 3 h-34 Z" fill="#f1c40f"/>
+        <path d="M560 192 q15-10 30 0 l2 14 h-34 Z" fill="#33302a"/>
+        <circle cx="592" cy="196" r="10" fill="none" stroke="#33302a" stroke-width="4"/>
+      </g>
+      <!-- 車內消防人員：帶隊官持無線電 -->
+      <g>
+        <circle cx="520" cy="176" r="11" fill="#e8b088"/>
+        <path d="M507 172 a13 13 0 0 1 26 0 l4 3 h-34 Z" fill="#f1c40f"/>
+        <path d="M505 192 q15-10 30 0 l2 14 h-34 Z" fill="#33302a"/>
+        <rect x="531" y="180" width="6" height="13" rx="2" fill="#222"/>
+        <line x1="534" y1="180" x2="534" y2="168" stroke="#222" stroke-width="2.5"/>
+      </g>
+      <!-- 警示燈 -->
+      <rect x="500" y="124" width="72" height="13" rx="6" fill="#33302a"/>
+      <rect class="hy-beacon-r" x="504" y="126" width="30" height="9" rx="4" fill="#ff3b30"/>
+      <rect class="hy-beacon-b" x="538" y="126" width="30" height="9" rx="4" fill="#2e6fd8"/>
+      <rect x="632" y="222" width="14" height="16" rx="3" fill="#f9e79f"/>
+      <rect x="150" y="238" width="495" height="17" fill="#922b21"/>
+      <!-- 輪子 -->
+      <g class="hy-wheel"><circle cx="245" cy="262" r="34" fill="#222"/><circle cx="245" cy="262" r="17" fill="#d5d8dc"/><g stroke="#7f8c8d" stroke-width="5"><path d="M245 245v34M228 262h34M233 250l24 24M257 250l-24 24"/></g></g>
+      <g class="hy-wheel"><circle cx="555" cy="262" r="34" fill="#222"/><circle cx="555" cy="262" r="17" fill="#d5d8dc"/><g stroke="#7f8c8d" stroke-width="5"><path d="M555 245v34M538 262h34M543 250l24 24M567 250l-24 24"/></g></g>
+    </g>
+    <g transform="translate(688,238)"><rect x="-7" y="18" width="14" height="38" rx="4" fill="#c0392b"/><path d="M-10 20 a10 12 0 0 1 20 0 Z" fill="#a93226"/><rect x="-16" y="30" width="32" height="9" rx="4" fill="#922b21"/><circle cx="0" cy="34" r="4" fill="#f1c40f"/></g>
+    <rect x="0" y="294" width="800" height="46" fill="#33302a"/>
+    <line class="hy-road" x1="0" y1="316" x2="800" y2="316" stroke="#f6efdd" stroke-width="7"/>
+  </svg>
+  <div class="hy-card">
+    <div class="hy-calm" id="hyCalm">冷靜確認，迅速到位</div>
+    <div class="hy-steps">
+      <div class="hy-step">確認地址</div><div class="hy-step">就近水源</div><div class="hy-step">佔據紀錄</div><div class="hy-step">回報指揮</div>
+    </div>
+    <div class="hy-meta">全市 <b>15,260</b> 支消防栓・37區・資料日期 2026/12/10</div>
+  </div>
+  <button class="hy-skip" id="hySkip">跳過 ›</button>
+  <div class="hy-mark">新版開場</div>
+</div>
+<script>
+(function(){
+  var s=document.getElementById('hySplash'),skip=document.getElementById('hySkip');
+  var steps=s.querySelectorAll('.hy-step'),calm=document.getElementById('hyCalm');
+  var lines=['冷靜確認，迅速到位','地址確認，水源先行','佔據紀錄，幕僚同步','回報指揮，資訊一致'];
+  var t0=Date.now(),done=false;
+  steps.forEach(function(el,i){setTimeout(function(){steps.forEach(function(e){e.classList.remove('on')});el.classList.add('on');calm.textContent=lines[i]},1400+i*1900)});
+  setTimeout(function(){skip.style.opacity='1'},900);
+  function close(){if(done)return;done=true;s.classList.add('hy-out');setTimeout(function(){s.remove()},950)}
+  s.addEventListener('click',function(){if(Date.now()-t0>900)close()});
+  setTimeout(close,9200);
+})();
+</script>
 </body>
 </html>
