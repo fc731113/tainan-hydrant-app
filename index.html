@@ -267,6 +267,8 @@
     .act-occ { background:#b91c1c; color:#fff; border:0; cursor:pointer; font:inherit; }
     .occ-badge { margin-top:8px; min-height:40px; padding:8px 12px; border-radius:999px; border:1px solid #fca5a5; background:#b91c1c; color:#fff; font-weight:900; font-size:.92rem; cursor:pointer; white-space:nowrap; }
     .occ-badge[hidden] { display:none; }
+    .occ-map-label { display:inline-flex; align-items:center; gap:4px; margin-left:16px; transform:translateY(-50%); background:#b91c1c; color:#fff; border:2px solid #fff; border-radius:999px; padding:3px 9px 3px 6px; font-size:13px; font-weight:900; line-height:1.2; white-space:nowrap; box-shadow:0 2px 7px rgba(0,0,0,.55); cursor:pointer; }
+    .occ-map-label .occ-truck { font-size:16px; line-height:1; }
     .h-actions { grid-template-columns: 1fr 1fr 1fr; }
     .occ-section { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
     .occ-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -881,6 +883,8 @@
   let map = null;
   let mapLayerGroup = null;
   let hydrantMarkers = [];
+  let occLabelGroup = null;
+  let lastMapItems = [];
 
   const $ = (id) => document.getElementById(id);
   const dbCount = $('dbCount');
@@ -1558,6 +1562,30 @@
     return COMPASS_8[Math.round(((Math.atan2(y, x) * 180 / Math.PI + 360) % 360) / 45) % 8];
   }
 
+
+  function renderOccLabels(items) {
+    if (!map) return;
+    if (!occLabelGroup) occLabelGroup = L.layerGroup().addTo(map);
+    occLabelGroup.clearLayers();
+    let recs = [];
+    try { recs = JSON.parse(localStorage.getItem('tainan-hydrant-occupancy-v1') || '[]'); } catch (e) { recs = []; }
+    const byId = {};
+    recs.forEach(r => { byId[String(r.id)] = r.truck; });
+    (items || []).forEach(item => {
+      const truck = byId[String(item.id)];
+      if (!truck) return;
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="occ-map-label"><span class="occ-truck">🚒</span>${escapeHtml(truck)}</div>`,
+        iconSize: [0, 0], iconAnchor: [0, 0]
+      });
+      L.marker([item.lat, item.lng], { icon, zIndexOffset: 1000, keyboard: false })
+        .on('click', () => { if (window.__occEditById) window.__occEditById(item.id); })
+        .addTo(occLabelGroup);
+    });
+  }
+  window.__occRefreshMap = () => renderOccLabels(lastMapItems);
+
   function renderMap(centerLat, centerLng, label, items) {
     mapWrap.classList.add('show');
     initMap();
@@ -1606,6 +1634,9 @@
       hydrantMarkers.push(marker);
       bounds.extend([item.lat, item.lng]);
     });
+
+    lastMapItems = items;
+    renderOccLabels(items);
 
     setTimeout(() => {
       map.invalidateSize();
@@ -1969,8 +2000,10 @@ async function resolveCoordInput(inputText) {
     if(i<0) return;
     editing=i;pending=records[i];openSheet('變更佔據車號',records[i].truck);
   });
+  window.__occEditById=function(id){var i=records.findIndex(function(r){return String(r.id)===String(id)});if(i<0)return;editing=i;pending=records[i];openSheet('變更佔據車號',records[i].truck);};
   function render(){
     updateBadges();
+    if(window.__occRefreshMap) window.__occRefreshMap();
     $('occCount').textContent=records.length+' 筆';
     $('occText').value=buildText();
     $('occList').innerHTML=records.length?records.map(function(r,i){
