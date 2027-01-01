@@ -2169,21 +2169,23 @@ async function resolveCoordInput(inputText) {
 </script>
 <!-- 開場動畫 v2：第一人稱消防車內視角 -->
 <style>
-#hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#f6efdd,#efe3c8 60%,#e7d7b4);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease;display:flex;flex-direction:column}
+#hySplash{position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#efe7d3,#e6dbc2 60%,#dccdaa);overflow:hidden;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .9s ease;display:flex;flex-direction:column}
 #hySplash.hy-out{opacity:0;pointer-events:none}
 #hySplash .hy-head{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:18px 20px 8px}
 #hySplash .hy-title{font-size:clamp(30px,9vw,46px);letter-spacing:.28em;color:#33302a;font-weight:700;line-height:1}
 #hySplash .hy-title span{opacity:0;display:inline-block;animation:hyChar .7s ease forwards}
 @keyframes hyChar{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
-#hySplash .hy-seal{width:42px;height:42px;flex:0 0 auto;background:#c0392b;color:#f6efdd;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1.15;writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 2px 8px #c0392b55;opacity:0;animation:hySeal .5s ease 2.2s forwards}
+#hySplash .hy-seal{width:42px;height:42px;flex:0 0 auto;background:#c0392b;color:#f6efdd;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1.15;writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 2px 6px #c0392b33;opacity:0;animation:hySeal .5s ease 2.2s forwards}
 @keyframes hySeal{from{opacity:0;transform:scale(1.7) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(-3deg)}}
 #hySplash .hy-sub{padding:0 22px 10px;color:#2e6f73;font-size:clamp(13px,3.8vw,17px);letter-spacing:.42em;opacity:0;animation:hyChar 1s ease .8s forwards}
-#hySplash .hy-stage{flex:1 1 auto;min-height:0;margin:0 14px;border:2px solid #33302a;border-radius:18px;overflow:hidden;position:relative;background:#bcd6e8;box-shadow:0 8px 28px #33302a33}
+#hySplash .hy-stage{flex:1 1 auto;min-height:0;margin:0 14px;border:2px solid #33302a;border-radius:18px;overflow:hidden;position:relative;background:#a9bfc6;box-shadow:0 6px 18px #33302a26}
 #hySplash .hy-scene{position:absolute;inset:0;width:100%;height:100%}
-#hySplash .hy-glow{position:absolute;top:-25%;width:65%;height:60%;border-radius:50%;filter:blur(46px);pointer-events:none}
-#hySplash .hy-glow-r{left:-18%;background:radial-gradient(circle,#e23b2e 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite}
-#hySplash .hy-glow-b{right:-18%;background:radial-gradient(circle,#2e6fd8 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
-@keyframes hyFlash{0%,49%{opacity:.55}50%,100%{opacity:.1}}
+#hySplash .hy-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(246,239,221,.16),rgba(51,48,42,.10));pointer-events:none}
+#hySplash .hy-glow{position:absolute;top:-25%;width:65%;height:60%;border-radius:50%;filter:blur(64px);pointer-events:none}
+#hySplash .hy-glow-r{left:-18%;background:radial-gradient(circle,rgba(198,84,72,.5) 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite}
+#hySplash .hy-glow-b{right:-18%;background:radial-gradient(circle,rgba(92,125,168,.5) 0%,transparent 65%);animation:hyFlash 1.1s steps(1) infinite reverse}
+@keyframes hyFlash{0%,49%{opacity:.2}50%,100%{opacity:.05}}
+@keyframes hyBeacon{0%,49%{opacity:.72}50%,100%{opacity:.28}}
 #hySplash .hy-lane{stroke-dasharray:34 30;animation:hyLane .45s linear infinite}
 @keyframes hyLane{to{stroke-dashoffset:-64}}
 #hySplash .hy-side-l{animation:hySideL 2.6s linear infinite}
@@ -2196,16 +2198,16 @@ async function resolveCoordInput(inputText) {
 @keyframes hySteer{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #hySplash .hy-wiper{transform-origin:400px 398px;animation:hyWiper 2.2s ease-in-out infinite alternate}
 @keyframes hyWiper{from{transform:rotate(-38deg)}to{transform:rotate(34deg)}}
-#hySplash .hy-beacon-r{animation:hyFlash .55s steps(1) infinite}
-#hySplash .hy-beacon-b{animation:hyFlash .55s steps(1) infinite reverse}
+#hySplash .hy-beacon-r{animation:hyBeacon .55s steps(1) infinite}
+#hySplash .hy-beacon-b{animation:hyBeacon .55s steps(1) infinite reverse}
 #hySplash .hy-radio-wave{animation:hyWave 1.6s ease-out infinite;transform-origin:688px 330px}
 @keyframes hyWave{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
-#hySplash .hy-card{flex:0 0 auto;margin:12px 14px 16px;background:#fffdf4ee;border:1.5px solid #33302a;border-radius:14px;padding:12px 16px;box-shadow:0 6px 24px #33302a33;opacity:0;animation:hyCard .8s ease 1s forwards}
+#hySplash .hy-card{flex:0 0 auto;margin:12px 14px 16px;background:#f7f1deF2;border:1.5px solid #33302a;border-radius:14px;padding:12px 16px;box-shadow:0 4px 16px #33302a26;opacity:0;animation:hyCard .8s ease 1s forwards}
 @keyframes hyCard{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 #hySplash .hy-calm{font-size:clamp(16px,4.6vw,21px);color:#33302a;font-weight:700;letter-spacing:.12em;text-align:center}
 #hySplash .hy-steps{display:flex;gap:6px;margin:10px 0 8px}
 #hySplash .hy-step{flex:1;text-align:center;padding:7px 2px;border:1px solid #b8a888;border-radius:9px;color:#8a7c5c;font-size:clamp(12px,3.4vw,15px);letter-spacing:.08em;transition:all .4s}
-#hySplash .hy-step.on{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700;box-shadow:0 3px 10px #c0392b66}
+#hySplash .hy-step.on{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700;box-shadow:0 2px 7px #c0392b40}
 #hySplash .hy-meta{text-align:center;color:#5b5546;font-size:clamp(12px,3.4vw,14px);letter-spacing:.06em}
 #hySplash .hy-meta b{color:#2e6f73;font-size:1.15em}
 #hySplash .hy-skip{position:absolute;top:14px;right:14px;background:#33302acc;color:#f6efdd;border:none;border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.15em;opacity:0;transition:opacity .4s;z-index:2}
@@ -2258,14 +2260,14 @@ async function resolveCoordInput(inputText) {
       <!-- 後照鏡與警示燈反射 -->
       <g>
         <rect x="330" y="34" width="140" height="52" rx="12" fill="#222"/>
-        <rect x="338" y="41" width="124" height="38" rx="8" fill="#9fc3d9"/>
-        <rect class="hy-beacon-r" x="346" y="47" width="52" height="26" rx="6" fill="#ff3b30"/>
-        <rect class="hy-beacon-b" x="402" y="47" width="52" height="26" rx="6" fill="#2e6fd8"/>
+        <rect x="338" y="41" width="124" height="38" rx="8" fill="#b4c4c0"/>
+        <rect class="hy-beacon-r" x="346" y="47" width="52" height="26" rx="6" fill="#cf6a5e"/>
+        <rect class="hy-beacon-b" x="402" y="47" width="52" height="26" rx="6" fill="#6d8cae"/>
         <rect x="392" y="18" width="16" height="20" fill="#222"/>
       </g>
       <!-- 側後照鏡 -->
-      <g><rect x="52" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="59" y="157" width="44" height="70" rx="7" fill="#9fc3d9"/><rect class="hy-beacon-r" x="63" y="163" width="36" height="20" rx="5" fill="#ff3b30"/></g>
-      <g><rect x="690" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="697" y="157" width="44" height="70" rx="7" fill="#9fc3d9"/><rect class="hy-beacon-b" x="701" y="163" width="36" height="20" rx="5" fill="#2e6fd8"/></g>
+      <g><rect x="52" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="59" y="157" width="44" height="70" rx="7" fill="#b4c4c0"/><rect class="hy-beacon-r" x="63" y="163" width="36" height="20" rx="5" fill="#cf6a5e"/></g>
+      <g><rect x="690" y="150" width="58" height="84" rx="10" fill="#222"/><rect x="697" y="157" width="44" height="70" rx="7" fill="#b4c4c0"/><rect class="hy-beacon-b" x="701" y="163" width="36" height="20" rx="5" fill="#6d8cae"/></g>
       <!-- 雨刷 -->
       <g class="hy-wiper"><rect x="396" y="258" width="8" height="140" rx="4" fill="#222" opacity=".85"/></g>
       <!-- 儀表板 -->
@@ -2282,7 +2284,7 @@ async function resolveCoordInput(inputText) {
         <rect x="420" y="448" width="120" height="52" rx="8" fill="#12262e"/>
         <text x="480" y="472" text-anchor="middle" font-size="19" fill="#7fd4ff" font-weight="bold">水源查詢</text>
         <text x="480" y="492" text-anchor="middle" font-size="14" fill="#bfe9ff">500m 就近顯示</text>
-        <g><rect class="hy-beacon-r" x="575" y="452" width="34" height="14" rx="4" fill="#ff3b30"/><rect class="hy-beacon-b" x="615" y="452" width="34" height="14" rx="4" fill="#2e6fd8"/></g>
+        <g><rect class="hy-beacon-r" x="575" y="452" width="34" height="14" rx="4" fill="#cf6a5e"/><rect class="hy-beacon-b" x="615" y="452" width="34" height="14" rx="4" fill="#6d8cae"/></g>
         <!-- 方向盤與駕駛雙手 -->
         <g class="hy-steer">
           <circle cx="270" cy="452" r="82" fill="none" stroke="#161616" stroke-width="17"/>
