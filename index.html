@@ -289,9 +289,9 @@
 
 
     .act-occ { background:#b91c1c; color:#fff; border:0; cursor:pointer; font:inherit; }
-    .occ-badge { margin-top:8px; min-height:40px; padding:8px 12px; border-radius:999px; border:1px solid #fca5a5; background:#b91c1c; color:#fff; font-weight:900; font-size:.92rem; cursor:pointer; white-space:nowrap; }
+    .occ-badge { margin-top:8px; min-height:40px; padding:8px 12px; border-radius:999px; border:2px solid #111; background:#ffd400; color:#111; font-weight:900; font-size:.92rem; cursor:pointer; white-space:nowrap; }
     .occ-badge[hidden] { display:none; }
-    .occ-map-label { position:relative; display:inline-flex; align-items:center; gap:2.4px; margin-left:10px; transform:translateY(-50%); background:#b91c1c; color:#fff; border:1.2px solid #fff; border-radius:999px; padding:2.4px 6px 2.4px 3.6px; font-size:8.4px; font-weight:900; line-height:1.2; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.55); cursor:pointer; } .occ-map-label::after{content:'';position:absolute;inset:-10px -6px;}
+    .occ-map-label { position:relative; display:inline-flex; align-items:center; gap:2.4px; margin-left:10px; transform:translateY(-50%); background:#ffd400; color:#111; border:1.2px solid #111; border-radius:999px; padding:2.4px 6px 2.4px 3.6px; font-size:8.4px; font-weight:900; line-height:1.2; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.55); cursor:pointer; } .occ-map-label::after{content:'';position:absolute;inset:-10px -6px;}
     .occ-map-label .occ-truck { font-size:9.6px; line-height:1; }
     .h-actions { grid-template-columns: 1fr 1fr 1fr; }
     .occ-section { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
@@ -462,8 +462,8 @@
     .pin-above{background:#c0392b}.pin-dual{background:#b06a3b}.pin-under{background:#2e6f73}
     .h-pin{width:30px;height:30px;font-size:13px;border:2.5px solid #f6efdd}
     .center-pin{background:#33302a;border:3px solid #f6efdd;box-shadow:0 0 0 5px rgba(51,48,42,.3)}
-    .occ-map-label{background:#c0392b;border:1.5px solid #f6efdd;font-size:8.4px;padding:3px 7.2px 3px 4.8px}
-    /* 清單：距離型式大字，佔據紅標籤一眼看到 */
+    .occ-map-label{background:#ffd400;color:#111;border:1.5px solid #111;font-size:8.4px;padding:3px 7.2px 3px 4.8px}
+    /* 清單：距離型式大字，佔據亮黃標籤一眼看到 */
     .result-title{font-family:"Noto Serif TC",serif;font-size:1.12rem;color:var(--ink);letter-spacing:.05em}
     .result-meta{font-size:.88rem}
     .hydrant-list{gap:12px}
@@ -478,7 +478,7 @@
     .h-id{font-size:.84rem;color:var(--muted)}
     .h-dist{font-size:1.85rem;color:var(--accent)}
     .h-dir{background:transparent;border:1.5px solid var(--border);font-size:.92rem;padding:3px 10px}
-    .occ-badge{min-height:48px;background:var(--primary);border:2px solid #922b21;font-size:1rem;padding:10px 16px}
+    .occ-badge{min-height:48px;background:#ffd400;color:#111;border:2.5px solid #111;box-shadow:0 0 0 2px #ffd400,0 2px 8px rgba(0,0,0,.35);font-size:1rem;padding:10px 16px}
     /* 按鈕階層統一：主行動硃砂，次行動墨色外框 */
     .h-actions{gap:10px}
     .act-btn{min-height:56px;padding:13px 6px;border-radius:12px;font-size:1rem;font-weight:900}
@@ -491,7 +491,7 @@
     .popup-btns a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:.92rem}
     .popup-btns a.nav,.popup-btns a.pano{background:transparent;color:var(--ink);border:2px solid var(--ink)}
     .popup-btns button{min-height:52px;border-radius:10px;font-size:.98rem;background:var(--primary)}
-    .popup-occ-status{color:var(--primary);font-size:.95rem}
+    .popup-occ-status{color:#111;background:#ffd400;border:1.5px solid #111;border-radius:8px;padding:4px 8px;display:inline-block;font-size:.95rem}
     /* 佔據紀錄：複製固定好找 */
     .occ-head h2{font-family:"Noto Serif TC",serif;font-size:1.2rem;letter-spacing:.08em}
     .occ-count{background:var(--primary);font-size:.95rem;padding:4px 13px}
